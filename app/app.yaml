@@ -1,0 +1,10 @@
+# DataCart on Databricks Apps. The platform installs dependencies and runs `pnpm run build` before this command.
+#
+# The notebooks deploy this folder through the Apps API and send the environment with each deployment
+# (deployment env_vars replace this list), so these defaults only matter if you deploy the folder by hand:
+#   notebook 01 -> USE_LAKEBASE=false (in-memory PGlite)
+#   notebook 03 -> USE_LAKEBASE=true plus LAKEBASE_ENDPOINT, with a `postgres` app resource attached
+command: ['pnpm', 'run', 'start']
+env:
+  - name: USE_LAKEBASE
+    value: 'false'

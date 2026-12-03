@@ -1,0 +1,22 @@
+@import '@databricks/appkit-ui/styles.css';
+
+/* Tailwind's `dark:` variant follows the theme toggle (the `.dark` class on <html>), not the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* DataCart teal theme. Light is the default. */
+:root {
+  --primary: oklch(0.6 0.118 184.704);
+  --primary-foreground: oklch(0.985 0 0);
+  --ring: oklch(0.6 0.118 184.704);
+  --chart-1: oklch(0.51 0.09 186);
+  --background: oklch(0.985 0.004 180);
+}
+
+/* Dark mode. `:root.dark` outranks both the light overrides above and AppKit's OS-preference fallback. */
+:root.dark {
+  --primary: oklch(0.72 0.12 184);
+  --primary-foreground: oklch(0.18 0.02 185);
+  --ring: oklch(0.72 0.12 184);
+  --chart-1: oklch(0.7 0.11 186);
+  --background: oklch(0.16 0.01 200);
+}
