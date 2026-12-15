@@ -15,19 +15,7 @@
 # MAGIC | `False` (default) | Register the Lakebase database as a **Unity Catalog catalog** (`datacart_pg_<user>`): a live, read-only view of Postgres, no copy | `AUTO CDC FROM SNAPSHOT`: each update reads the tables through the catalog and applies what changed |
 # MAGIC | `True` | **Lakehouse Sync** streams every insert, update and delete to Delta (`lb_<table>_history`), which you start in the Lakebase UI | `AUTO CDC` replaying the change feed in commit order |
 # MAGIC
-# MAGIC ```
-# MAGIC  DataCart app --writes--> Lakebase  ecommerce.orders, ecommerce.reviews, ...
-# MAGIC                              |  (1) False: Unity Catalog catalog datacart_pg_<user>.ecommerce.*   (live, read-only)
-# MAGIC                              |      True:  Lakehouse Sync change feed <CATALOG>.<CDF_SCHEMA>.lb_<table>_history
-# MAGIC                              v
-# MAGIC                  Delta       <CATALOG>.<GOLD_SCHEMA>.<table>_current             current state, incremental (AUTO CDC)
-# MAGIC                              <CATALOG>.<GOLD_SCHEMA>.product_insights            analytics and stats per product
-# MAGIC                              <CATALOG>.<GOLD_SCHEMA>.review_sentiment            ai_analyze_sentiment per review
-# MAGIC                              |  (3) synced tables: Delta -> Postgres
-# MAGIC                              v
-# MAGIC  DataCart app <--reads--- Lakebase  <GOLD_SCHEMA>.product_insights_synced   -> Insights tab, best-seller badges
-# MAGIC                                     <GOLD_SCHEMA>.review_sentiment_synced   -> sentiment filter on reviews
-# MAGIC ```
+# MAGIC ![Step 4: the DataCart app writes to Lakebase ecommerce tables; (1) the lakehouse reads them through the Unity Catalog catalog datacart_pg_user by default, or a Lakehouse Sync change feed with USE_CDF_PIPELINES = True; (2) the SDP pipeline builds the current-state tables, product_insights and review_sentiment; (3) synced tables copy the two gold tables back into Lakebase, where the app reads them](./images/step4_architecture.png)
 # MAGIC
 # MAGIC Use `False` on Free Edition (every catalog there is on default storage, which Lakehouse Sync doesn't support), and
 # MAGIC before step 5, which reads the same Unity Catalog catalog with a Real-Time warehouse. Everything from (2) on is the
@@ -124,6 +112,8 @@ for p in problems:
 # MAGIC | `_pg_lsn` | Postgres log sequence number: the order changes happened in |
 # MAGIC | `_pg_xid` | Postgres transaction ID |
 # MAGIC | `_timestamp`, `_sort_by` | When the sync processed the change, and a monotonic sort key |
+# MAGIC
+# MAGIC ![With USE_CDF_PIPELINES = True: an insert and two updates on ecommerce.inventory become five rows in lb_inventory_history; the pipeline drops the update_preimage rows, and AUTO CDC keyed by product_id and sequenced by LSN keeps the newest version, matching Postgres](./images/step4_change_feed.png)
 
 # COMMAND ----------
 
@@ -169,6 +159,8 @@ else:
 # MAGIC %md
 # MAGIC ### 4.2 The pipeline: current state, then two gold tables
 # MAGIC The pipeline is plain SQL in the `pipeline/` folder next to this notebook, one dataset per file. Open the files: they are short.
+# MAGIC
+# MAGIC ![Pipeline datasets: the source feeds five current-state streaming tables; the product_insights materialized view joins all five; review_sentiment runs ai_analyze_sentiment, as a materialized view over reviews_current by default or a streaming table on lb_reviews_history with USE_CDF_PIPELINES = True; both gold tables sync back to Lakebase](./images/step4_pipeline_dag.png)
 # MAGIC
 # MAGIC | File | Dataset | What it does |
 # MAGIC |---|---|---|

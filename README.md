@@ -9,12 +9,7 @@ pipeline** rebuilds the current state incrementally and computes two gold tables
 into Lakebase, where the app switches on new features by itself. Steps 5-6 then run live analytics on the same tables
 with a **Real-Time (Lakehouse//RT) warehouse** and no pipeline at all (**LTAP**).
 
-```
- DataCart app ──writes──> Lakebase (ecommerce.*) ──UC catalog (or Lakehouse Sync)──> lakehouse
-      ^                                                                   │  SDP pipeline (pipeline/)
-      │                                                                   v
-      └──reads── Lakebase (<gold>.*_synced) <──synced tables── Delta <table>_current, product_insights, review_sentiment
-```
+![The DataCart workshop at a glance: the app on PGlite, then on Lakebase; the lakehouse reads Lakebase, an SDP pipeline builds gold tables and synced tables bring them back; a Real-Time warehouse queries the live tables](images/workshop_overview.svg)
 
 ![Step 5: live analytics on the storefront's own tables](images/ltap_architecture.svg)
 

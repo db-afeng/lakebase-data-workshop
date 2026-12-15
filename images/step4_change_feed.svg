@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="680" viewBox="0 0 1280 680" font-family="'DM Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <title>Lakehouse Sync change feed: an insert and two updates on ecommerce.inventory produce five rows in lb_inventory_history (insert, update_preimage and update_postimage, with the LSN). The pipeline drops the preimages, and AUTO CDC keyed by product_id and sequenced by LSN keeps the newest version: quantity 2, the same as Postgres.</title>
+  <!-- Databricks palette: Navy 800 #1B3139, Navy 600 #1B5162, Navy 300 #C4CCD6, Lava 600 #FF3621, Lava 700 #BD2B26, Lava 800 #801C17, Oat Light #F9F7F4, Oat Medium #EEEDE9, Gray Text #5A6F77, Gray Lines #DCE0E2, Green 800 #095A35, tints #DBEEE4 #FAE0DB -->
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1B3139"/></marker>
+    <marker id="arrow-lava" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#FF3621"/></marker>
+    <marker id="arrow-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5A6F77"/></marker>
+    <filter id="shadow" x="-6%" y="-6%" width="112%" height="124%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#1B3139" flood-opacity="0.12"/></filter>
+  </defs>
+  <rect width="1280" height="680" fill="#F9F7F4"/>
+<text x="40" y="56" font-size="24" font-weight="700" fill="#1B3139">USE_CDF_PIPELINES = True: how a change feed becomes current state</text><text x="40" y="84" font-size="16" fill="#5A6F77">One inventory row through two checkouts. Lakehouse Sync records every version; AUTO CDC keeps the latest.</text>
+<text x="40" y="132" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#BD2B26" letter-spacing="1.2">POSTGRES · ECOMMERCE.INVENTORY</text>
+<text x="380" y="132" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#BD2B26" letter-spacing="1.2">DELTA · LB_INVENTORY_HISTORY</text>
+<text x="960" y="132" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#BD2B26" letter-spacing="1.2">PIPELINE · INVENTORY_CURRENT</text>
+<g filter="url(#shadow)"><rect x="40" y="148" width="280" height="88" rx="12" fill="#FFFFFF" stroke="#DCE0E2" stroke-width="1"/></g>
+<circle cx="68" cy="178" r="12" fill="#1B3139"/><text x="68" y="183" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">a</text><text x="90" y="183" font-size="14" font-weight="700" fill="#1B3139">INSERT</text><text x="64" y="214" font-family="'DM Mono', Menlo, monospace" font-size="14" fill="#1B3139">product_id 12, quantity 5</text>
+<g filter="url(#shadow)"><rect x="40" y="252" width="280" height="88" rx="12" fill="#FFFFFF" stroke="#DCE0E2" stroke-width="1"/></g>
+<circle cx="68" cy="282" r="12" fill="#1B3139"/><text x="68" y="287" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">b</text><text x="90" y="287" font-size="14" font-weight="700" fill="#1B3139">UPDATE · a checkout</text><text x="64" y="318" font-family="'DM Mono', Menlo, monospace" font-size="14" fill="#1B3139">quantity 5 → 4</text>
+<g filter="url(#shadow)"><rect x="40" y="356" width="280" height="88" rx="12" fill="#FFFFFF" stroke="#DCE0E2" stroke-width="1"/></g>
+<circle cx="68" cy="386" r="12" fill="#1B3139"/><text x="68" y="391" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">c</text><text x="90" y="391" font-size="14" font-weight="700" fill="#1B3139">UPDATE · another checkout</text><text x="64" y="422" font-family="'DM Mono', Menlo, monospace" font-size="14" fill="#1B3139">quantity 4 → 2</text>
+<rect x="40" y="464" width="280" height="92" rx="8" fill="#EEEDE9" stroke="#EEEDE9" stroke-width="1"/>
+<text x="60" y="492" font-size="14" fill="#5A6F77">Each commit lands in the</text><text x="60" y="512" font-size="14" fill="#5A6F77">write-ahead log. Lakehouse Sync</text><text x="60" y="532" font-size="14" fill="#5A6F77">reads it: no triggers, no app code.</text>
+<path d="M322,300 H378" fill="none" stroke="#1B3139" stroke-width="2" marker-end="url(#arrow)"/><text x="350" y="290" font-size="12" font-weight="500" fill="#1B3139" text-anchor="middle">WAL</text>
+<g filter="url(#shadow)"><rect x="380" y="148" width="520" height="252" rx="12" fill="#FFFFFF" stroke="#DCE0E2" stroke-width="1"/></g>
+<rect x="380.5" y="148.5" width="519" height="36" rx="12" fill="#EEEDE9"/>
+<rect x="380.5" y="172" width="519" height="12" fill="#EEEDE9"/>
+<text x="396" y="171" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#5A6F77">_pg_change_type</text>
+<text x="580" y="171" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#5A6F77">_pg_lsn</text>
+<text x="700" y="171" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#5A6F77">product_id</text>
+<text x="812" y="171" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#5A6F77">quantity</text>
+<text x="396" y="210" font-family="'DM Mono', Menlo, monospace" font-size="14" fill="#1B3139">insert</text><text x="580" y="210" font-family="'DM Mono', Menlo, monospace" font-size="14" fill="#1B3139">0/16B3A28</text><text x="700" y="210" font-family="'DM Mono', Menlo, monospace" font-size="14" fill="#1B3139">12</text><text x="812" y="210" font-family="'DM Mono', Menlo, monospace" font-size="14" fill="#1B3139">5</text>
+<circle cx="876" cy="205" r="12" fill="#1B3139"/><text x="876" y="210" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">a</text>
+<line x1="392" y1="225" x2="888" y2="225" stroke="#DCE0E2"/>
+<text x="396" y="250" font-family="'DM Mono', Menlo, monospace" font-size="14" fill="#C4CCD6">update_preimage</text><text x="580" y="250" font-family="'DM Mono', Menlo, monospace" font-size="14" fill="#C4CCD6">0/16B4F10</text><text x="700" y="250" font-family="'DM Mono', Menlo, monospace" font-size="14" fill="#C4CCD6">12</text><text x="812" y="250" font-family="'DM Mono', Menlo, monospace" font-size="14" fill="#C4CCD6">5</text>
+<circle cx="876" cy="245" r="12" fill="#C4CCD6"/><text x="876" y="250" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">b</text>
+<line x1="392" y1="245" x2="852" y2="245" stroke="#C4CCD6" stroke-width="1.5"/>
+<line x1="392" y1="265" x2="888" y2="265" stroke="#DCE0E2"/>
+<text x="396" y="290" font-family="'DM Mono', Menlo, monospace" font-size="14" fill="#1B3139">update_postimage</text><text x="580" y="290" font-family="'DM Mono', Menlo, monospace" font-size="14" fill="#1B3139">0/16B4F10</text><text x="700" y="290" font-family="'DM Mono', Menlo, monospace" font-size="14" fill="#1B3139">12</text><text x="812" y="290" font-family="'DM Mono', Menlo, monospace" font-size="14" fill="#1B3139">4</text>
+<circle cx="876" cy="285" r="12" fill="#1B3139"/><text x="876" y="290" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">b</text>
+<line x1="392" y1="305" x2="888" y2="305" stroke="#DCE0E2"/>
+<text x="396" y="330" font-family="'DM Mono', Menlo, monospace" font-size="14" fill="#C4CCD6">update_preimage</text><text x="580" y="330" font-family="'DM Mono', Menlo, monospace" font-size="14" fill="#C4CCD6">0/16B6C80</text><text x="700" y="330" font-family="'DM Mono', Menlo, monospace" font-size="14" fill="#C4CCD6">12</text><text x="812" y="330" font-family="'DM Mono', Menlo, monospace" font-size="14" fill="#C4CCD6">4</text>
+<circle cx="876" cy="325" r="12" fill="#C4CCD6"/><text x="876" y="330" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">c</text>
+<line x1="392" y1="325" x2="852" y2="325" stroke="#C4CCD6" stroke-width="1.5"/>
+<line x1="392" y1="345" x2="888" y2="345" stroke="#DCE0E2"/>
+<text x="396" y="370" font-family="'DM Mono', Menlo, monospace" font-size="14" fill="#1B3139">update_postimage</text><text x="580" y="370" font-family="'DM Mono', Menlo, monospace" font-size="14" fill="#1B3139">0/16B6C80</text><text x="700" y="370" font-family="'DM Mono', Menlo, monospace" font-size="14" fill="#1B3139">12</text><text x="812" y="370" font-family="'DM Mono', Menlo, monospace" font-size="14" fill="#1B3139">2</text>
+<circle cx="876" cy="365" r="12" fill="#1B3139"/><text x="876" y="370" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">c</text>
+<text x="380" y="424" font-size="12" fill="#5A6F77">Also on every row: _pg_xid, _timestamp, _sort_by</text>
+<rect x="380" y="440" width="520" height="116" rx="8" fill="#EEEDE9" stroke="#EEEDE9" stroke-width="1"/>
+<text x="400" y="468" font-size="14" font-weight="700" fill="#1B3139">Old versions are filtered out first</text>
+<text x="400" y="494" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#1B3139">WHERE _pg_change_type IN</text>
+<text x="400" y="514" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#1B3139">  ('insert', 'update_postimage', 'delete')</text>
+<text x="400" y="540" font-size="12" fill="#5A6F77">An update logs the row before and after; only "after" is kept.</text>
+<path d="M902,300 H958" fill="none" stroke="#1B3139" stroke-width="2" marker-end="url(#arrow)"/><text x="930" y="274" font-size="12" font-weight="500" fill="#1B3139" text-anchor="middle">AUTO</text><text x="930" y="290" font-size="12" font-weight="500" fill="#1B3139" text-anchor="middle">CDC</text>
+<g filter="url(#shadow)"><rect x="960" y="148" width="280" height="228" rx="12" fill="#FFFFFF" stroke="#1B5162" stroke-width="1.5"/></g>
+<text x="984" y="180" font-size="14" font-weight="700" fill="#1B3139">AUTO CDC INTO</text><text x="984" y="200" font-family="'DM Mono', Menlo, monospace" font-size="14" font-weight="700" fill="#1B3139">inventory_current</text>
+<text x="984" y="232" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#1B3139">KEYS (product_id)</text><text x="984" y="252" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#1B3139">SEQUENCE BY</text><text x="984" y="272" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#1B3139">  (_pg_lsn, _sort_by)</text><text x="984" y="292" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#1B3139">STORED AS SCD TYPE 1</text>
+<text x="984" y="330" font-size="14" fill="#5A6F77">Newest version per key wins;</text><text x="984" y="350" font-size="14" fill="#5A6F77">a delete removes the key.</text>
+<path d="M1100,376 V398" fill="none" stroke="#1B3139" stroke-width="2" marker-end="url(#arrow)"/>
+<g filter="url(#shadow)"><rect x="960" y="400" width="280" height="156" rx="12" fill="#1B3139" stroke="#1B3139" stroke-width="1"/></g>
+<text x="984" y="432" font-family="'DM Mono', Menlo, monospace" font-size="14" font-weight="700" fill="#FFFFFF">inventory_current</text>
+<line x1="984" y1="448" x2="1216" y2="448" stroke="#1B5162"/>
+<text x="984" y="474" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#C4CCD6">product_id</text><text x="1112" y="474" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#C4CCD6">quantity</text>
+<text x="984" y="502" font-family="'DM Mono', Menlo, monospace" font-size="16" font-weight="700" fill="#FFFFFF">12</text><text x="1112" y="502" font-family="'DM Mono', Menlo, monospace" font-size="16" font-weight="700" fill="#FFFFFF">2</text>
+<text x="984" y="536" font-size="12" fill="#C4CCD6">matches Postgres right now</text>
+<rect x="40" y="588" width="580" height="64" rx="8" fill="#FFFFFF" stroke="#DCE0E2" stroke-width="1"/>
+<text x="64" y="614" font-size="14" font-weight="700" fill="#1B3139">Why REPLICA IDENTITY FULL (step 2.3)</text><text x="64" y="636" font-size="14" fill="#5A6F77">So Postgres logs the whole old row for each update, not just the primary key.</text>
+<rect x="660" y="588" width="580" height="64" rx="8" fill="#FFFFFF" stroke="#DCE0E2" stroke-width="1"/>
+<text x="684" y="614" font-size="14" font-weight="700" fill="#1B3139">Incremental</text><text x="684" y="636" font-size="14" fill="#5A6F77">Each pipeline update reads only the changes after the last one it processed.</text>
+</svg>

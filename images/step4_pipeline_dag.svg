@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="672" viewBox="0 0 1280 672" font-family="'DM Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <title>Pipeline datasets: the source (the Lakebase catalog by default, or Lakehouse Sync history tables with USE_CDF_PIPELINES = True) feeds five streaming tables, products/inventory/orders/order_items/reviews _current. The materialized view product_insights joins all five. review_sentiment runs ai_analyze_sentiment: a materialized view over reviews_current by default, or a streaming table on lb_reviews_history with True. Both gold tables are synced back to Lakebase.</title>
+  <!-- Databricks palette: Navy 800 #1B3139, Navy 600 #1B5162, Navy 300 #C4CCD6, Lava 600 #FF3621, Lava 700 #BD2B26, Lava 800 #801C17, Oat Light #F9F7F4, Oat Medium #EEEDE9, Gray Text #5A6F77, Gray Lines #DCE0E2, Green 800 #095A35, tints #DBEEE4 #FAE0DB -->
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1B3139"/></marker>
+    <marker id="arrow-lava" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#FF3621"/></marker>
+    <marker id="arrow-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5A6F77"/></marker>
+    <filter id="shadow" x="-6%" y="-6%" width="112%" height="124%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#1B3139" flood-opacity="0.12"/></filter>
+  </defs>
+  <rect width="1280" height="672" fill="#F9F7F4"/>
+<text x="40" y="56" font-size="24" font-weight="700" fill="#1B3139">Step 4.2: what the pipeline builds</text><text x="40" y="84" font-size="16" fill="#5A6F77">Plain SQL in pipeline/, one dataset per file. Serverless and triggered: each update processes what is new, then stops.</text>
+<text x="40" y="132" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#BD2B26" letter-spacing="1.2">SOURCE</text>
+<text x="360" y="132" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#BD2B26" letter-spacing="1.2">CURRENT STATE</text>
+<text x="720" y="132" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#BD2B26" letter-spacing="1.2">GOLD</text>
+<text x="1040" y="132" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#BD2B26" letter-spacing="1.2">BACK IN LAKEBASE</text>
+<g filter="url(#shadow)"><rect x="40" y="148" width="240" height="316" rx="12" fill="#FFFFFF" stroke="#DCE0E2" stroke-width="1"/></g>
+<text x="64" y="180" font-size="16" font-weight="700" fill="#1B3139">Source tables</text>
+<text x="64" y="212" font-size="14" font-weight="700" fill="#1B3139">Default (False)</text><text x="64" y="234" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#1B3139">datacart_pg_&lt;user&gt;.</text><text x="64" y="252" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#1B3139">ecommerce.&lt;table&gt;</text>
+<line x1="64" y1="290" x2="256" y2="290" stroke="#DCE0E2" stroke-dasharray="4 4"/>
+<text x="64" y="318" font-size="14" font-weight="700" fill="#1B3139">USE_CDF_PIPELINES = True</text><text x="64" y="340" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#1B3139">&lt;CATALOG&gt;.&lt;CDF_SCHEMA&gt;.</text><text x="64" y="358" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#1B3139">lb_&lt;table&gt;_history</text>
+<text x="64" y="404" font-size="12" fill="#5A6F77">Picked by the pipeline's</text><text x="64" y="422" font-size="12" fill="#5A6F77">source_catalog and</text><text x="64" y="440" font-size="12" fill="#5A6F77">source_schema parameters</text>
+<rect x="360" y="148" width="240" height="48" rx="8" fill="#FFFFFF" stroke="#DCE0E2" stroke-width="1"/>
+<text x="376" y="177" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#1B3139">products_current</text><rect x="560" y="161" width="28" height="22" rx="11" fill="#EEEDE9"/><text x="574.0" y="176" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#1B3139" text-anchor="middle">ST</text>
+<path d="M282,250 C322,250 322,172 358,172" fill="none" stroke="#1B3139" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M602,172 C662,172 662,268 718,268" fill="none" stroke="#1B3139" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="360" y="212" width="240" height="48" rx="8" fill="#FFFFFF" stroke="#DCE0E2" stroke-width="1"/>
+<text x="376" y="241" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#1B3139">inventory_current</text><rect x="560" y="225" width="28" height="22" rx="11" fill="#EEEDE9"/><text x="574.0" y="240" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#1B3139" text-anchor="middle">ST</text>
+<path d="M282,250 C322,250 322,236 358,236" fill="none" stroke="#1B3139" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M602,236 C662,236 662,268 718,268" fill="none" stroke="#1B3139" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="360" y="276" width="240" height="48" rx="8" fill="#FFFFFF" stroke="#DCE0E2" stroke-width="1"/>
+<text x="376" y="305" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#1B3139">orders_current</text><rect x="560" y="289" width="28" height="22" rx="11" fill="#EEEDE9"/><text x="574.0" y="304" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#1B3139" text-anchor="middle">ST</text>
+<path d="M282,250 C322,250 322,300 358,300" fill="none" stroke="#1B3139" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M602,300 C662,300 662,268 718,268" fill="none" stroke="#1B3139" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="360" y="340" width="240" height="48" rx="8" fill="#FFFFFF" stroke="#DCE0E2" stroke-width="1"/>
+<text x="376" y="369" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#1B3139">order_items_current</text><rect x="560" y="353" width="28" height="22" rx="11" fill="#EEEDE9"/><text x="574.0" y="368" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#1B3139" text-anchor="middle">ST</text>
+<path d="M282,250 C322,250 322,364 358,364" fill="none" stroke="#1B3139" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M602,364 C662,364 662,268 718,268" fill="none" stroke="#1B3139" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="360" y="404" width="240" height="48" rx="8" fill="#FFFFFF" stroke="#DCE0E2" stroke-width="1"/>
+<text x="376" y="433" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#1B3139">reviews_current</text><rect x="560" y="417" width="28" height="22" rx="11" fill="#EEEDE9"/><text x="574.0" y="432" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#1B3139" text-anchor="middle">ST</text>
+<path d="M282,250 C322,250 322,428 358,428" fill="none" stroke="#1B3139" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M602,428 C662,428 662,268 718,268" fill="none" stroke="#1B3139" stroke-width="1.5" marker-end="url(#arrow)"/>
+<g filter="url(#shadow)"><rect x="720" y="196" width="260" height="144" rx="12" fill="#FFFFFF" stroke="#1B5162" stroke-width="1.5"/></g>
+<text x="744" y="228" font-family="'DM Mono', Menlo, monospace" font-size="14" font-weight="700" fill="#1B3139">product_insights</text><rect x="936" y="212" width="28" height="22" rx="11" fill="#EEEDE9"/><text x="950.0" y="227" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#1B3139" text-anchor="middle">MV</text>
+<text x="744" y="256" font-size="12" fill="#5A6F77">Joins all five tables: units and</text><text x="744" y="276" font-size="12" fill="#5A6F77">revenue (all time and 30 days),</text><text x="744" y="296" font-size="12" fill="#5A6F77">sales rank, stock state, rating</text>
+<g filter="url(#shadow)"><rect x="720" y="452" width="260" height="144" rx="12" fill="#FFFFFF" stroke="#1B5162" stroke-width="1.5"/></g>
+<text x="744" y="484" font-family="'DM Mono', Menlo, monospace" font-size="14" font-weight="700" fill="#1B3139">review_sentiment</text><rect x="936" y="468" width="28" height="22" rx="11" fill="#EEEDE9"/><text x="950.0" y="483" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#1B3139" text-anchor="middle">MV</text>
+<rect x="744" y="498" width="164" height="22" rx="11" fill="#FAE0DB"/><text x="826.0" y="513" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#801C17" text-anchor="middle">ai_analyze_sentiment</text>
+<text x="744" y="544" font-size="12" fill="#5A6F77">Default: an MV over reviews_current,</text><text x="744" y="562" font-size="12" fill="#5A6F77">~250 reviews re-analysed per update</text>
+<text x="744" y="584" font-size="12" fill="#5A6F77">True: a streaming table, each review once</text>
+<path d="M602,428 C672,428 650,486 718,486" fill="none" stroke="#1B3139" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M160,466 C160,524 400,524 718,524" fill="none" stroke="#1B3139" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<text x="420" y="516" font-size="12" font-weight="500" fill="#1B3139">True: lb_reviews_history, streamed directly</text>
+<g filter="url(#shadow)"><rect x="1040" y="240" width="200" height="72" rx="12" fill="#FFFFFF" stroke="#DCE0E2" stroke-width="1"/></g>
+<text x="1056" y="270" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#1B3139">product_insights_synced</text><text x="1056" y="292" font-size="12" fill="#5A6F77">Insights tab, best-seller badges</text>
+<path d="M982,268 H1038" fill="none" stroke="#FF3621" stroke-width="2" marker-end="url(#arrow-lava)"/>
+<g filter="url(#shadow)"><rect x="1040" y="496" width="200" height="72" rx="12" fill="#FFFFFF" stroke="#DCE0E2" stroke-width="1"/></g>
+<text x="1056" y="526" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#1B3139">review_sentiment_synced</text><text x="1056" y="548" font-size="12" fill="#5A6F77">sentiment filter on reviews</text>
+<path d="M982,524 H1038" fill="none" stroke="#FF3621" stroke-width="2" marker-end="url(#arrow-lava)"/>
+<rect x="40" y="624" width="28" height="22" rx="11" fill="#EEEDE9"/><text x="54.0" y="639" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#1B3139" text-anchor="middle">ST</text><text x="76" y="640" font-size="12" fill="#5A6F77">streaming table: incremental, reads only what is new</text>
+<rect x="440" y="624" width="28" height="22" rx="11" fill="#EEEDE9"/><text x="454.0" y="639" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#1B3139" text-anchor="middle">MV</text><text x="476" y="640" font-size="12" fill="#5A6F77">materialized view: recomputed when its inputs change</text>
+<line x1="840" y1="635" x2="880" y2="635" stroke="#1B3139" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="888" y="640" font-size="12" fill="#5A6F77">True only</text>
+<line x1="980" y1="635" x2="1020" y2="635" stroke="#FF3621" stroke-width="2"/>
+<text x="1028" y="640" font-size="12" fill="#5A6F77">snapshot sync to Postgres (4.4)</text>
+</svg>

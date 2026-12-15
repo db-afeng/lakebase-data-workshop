@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="740" viewBox="0 0 1280 740" font-family="'DM Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <title>Step 4 architecture: the DataCart app writes to Lakebase ecommerce tables. (1) The lakehouse reads them through the Unity Catalog catalog datacart_pg_&lt;user&gt; (default) or, with USE_CDF_PIPELINES = True, a Lakehouse Sync change feed. (2) The SDP pipeline builds &lt;table&gt;_current, product_insights and review_sentiment. (3) Synced tables copy the two gold tables back into Lakebase, where the app reads them for the Insights tab, best-seller badges and the sentiment filter.</title>
+  <!-- Databricks palette: Navy 800 #1B3139, Navy 600 #1B5162, Navy 300 #C4CCD6, Lava 600 #FF3621, Lava 700 #BD2B26, Lava 800 #801C17, Oat Light #F9F7F4, Oat Medium #EEEDE9, Gray Text #5A6F77, Gray Lines #DCE0E2, Green 800 #095A35, tints #DBEEE4 #FAE0DB -->
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1B3139"/></marker>
+    <marker id="arrow-lava" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#FF3621"/></marker>
+    <marker id="arrow-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5A6F77"/></marker>
+    <filter id="shadow" x="-6%" y="-6%" width="112%" height="124%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#1B3139" flood-opacity="0.12"/></filter>
+  </defs>
+  <rect width="1280" height="740" fill="#F9F7F4"/>
+<text x="40" y="56" font-size="24" font-weight="700" fill="#1B3139">Step 4: from Lakebase to the lakehouse and back</text><text x="40" y="84" font-size="16" fill="#5A6F77">The lakehouse reads the app's tables, the pipeline turns them into insights, and synced tables bring those back to Postgres.</text>
+<text x="40" y="132" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#BD2B26" letter-spacing="1.2">THE APP</text>
+<text x="360" y="132" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#BD2B26" letter-spacing="1.2">LAKEBASE POSTGRES</text>
+<text x="760" y="132" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#BD2B26" letter-spacing="1.2">LAKEHOUSE · UNITY CATALOG</text>
+<g filter="url(#shadow)"><rect x="40" y="148" width="260" height="170" rx="12" fill="#FFFFFF" stroke="#DCE0E2" stroke-width="1"/></g>
+<text x="64" y="182" font-size="16" font-weight="700" fill="#1B3139">DataCart app</text><text x="64" y="204" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#5A6F77">writes</text>
+<text x="64" y="232" font-size="14" fill="#1B3139">Checkouts, carts and reviews:</text><text x="64" y="252" font-size="14" fill="#1B3139">plain Postgres transactions.</text>
+<g filter="url(#shadow)"><rect x="40" y="448" width="260" height="212" rx="12" fill="#FFFFFF" stroke="#DCE0E2" stroke-width="1"/></g>
+<text x="64" y="482" font-size="16" font-weight="700" fill="#1B3139">DataCart app</text><text x="64" y="504" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#5A6F77">reads</text>
+<text x="64" y="532" font-size="14" fill="#1B3139">Insights tab: KPIs, top</text><text x="64" y="552" font-size="14" fill="#1B3139">products, restock list</text><text x="64" y="572" font-size="14" fill="#1B3139">#n best seller badges</text><text x="64" y="592" font-size="14" fill="#1B3139">Sentiment filter on reviews</text>
+<g filter="url(#shadow)"><rect x="360" y="148" width="300" height="512" rx="12" fill="#FFFFFF" stroke="#1B3139" stroke-width="1.5"/></g><path d="M360,160 a12,12 0 0 1 12,-12 h276 a12,12 0 0 1 12,12 v28 h-300 z" fill="#1B3139"/>
+<text x="384" y="174" font-size="14" font-weight="700" fill="#FFFFFF">Lakebase · your project</text>
+<text x="384" y="220" font-family="'DM Mono', Menlo, monospace" font-size="14" font-weight="700" fill="#1B3139">ecommerce</text><text x="464" y="220" font-size="14" fill="#5A6F77">· the app's tables</text>
+<text x="384" y="246" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#1B3139">orders, order_items,</text><text x="384" y="266" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#1B3139">reviews, inventory,</text><text x="384" y="286" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#1B3139">products, customers, ...</text>
+<line x1="384" y1="424" x2="636" y2="424" stroke="#DCE0E2" stroke-dasharray="4 4"/>
+<text x="384" y="464" font-size="14" font-weight="700" fill="#1B3139">Synced tables</text><text x="484" y="464" font-size="14" fill="#5A6F77">· read-only</text>
+<text x="384" y="488" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#5A6F77">&lt;GOLD_SCHEMA&gt;.</text>
+<text x="384" y="510" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#1B3139">product_insights_synced</text><text x="384" y="530" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#1B3139">review_sentiment_synced</text>
+<text x="384" y="568" font-size="12" fill="#5A6F77">Postgres copies of Delta tables,</text><text x="384" y="586" font-size="12" fill="#5A6F77">refreshed in snapshot mode</text>
+<g filter="url(#shadow)"><rect x="760" y="148" width="250" height="236" rx="12" fill="#FFFFFF" stroke="#DCE0E2" stroke-width="1"/></g>
+<text x="784" y="180" font-size="16" font-weight="700" fill="#1B3139">Lakebase in the lakehouse</text>
+<text x="784" y="208" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="700" fill="#1B3139">USE_CDF_PIPELINES = False</text><text x="784" y="226" font-size="12" fill="#5A6F77">default</text>
+<text x="784" y="248" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#1B3139">datacart_pg_&lt;user&gt;.ecommerce</text>
+<text x="784" y="266" font-size="12" fill="#5A6F77">UC catalog: live, read-only, no copy</text>
+<line x1="784" y1="284" x2="986" y2="284" stroke="#DCE0E2" stroke-dasharray="4 4"/>
+<text x="784" y="308" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="700" fill="#1B3139">USE_CDF_PIPELINES = True</text>
+<text x="784" y="330" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#1B3139">lb_&lt;table&gt;_history</text>
+<text x="784" y="348" font-size="12" fill="#5A6F77">Lakehouse Sync: one row per change</text>
+<text x="784" y="366" font-size="12" fill="#5A6F77">you start it in the Lakebase UI</text>
+<g filter="url(#shadow)"><rect x="1070" y="272" width="170" height="246" rx="12" fill="#FFFFFF" stroke="#1B5162" stroke-width="1.5"/></g>
+<text x="1090" y="304" font-size="16" font-weight="700" fill="#1B3139">SDP pipeline</text><text x="1090" y="326" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#5A6F77">pipeline/</text>
+<text x="1090" y="354" font-size="14" fill="#1B3139">AUTO CDC (FROM</text><text x="1090" y="374" font-size="14" fill="#1B3139">SNAPSHOT) builds</text><text x="1090" y="394" font-size="14" fill="#1B3139">&lt;table&gt;_current,</text><text x="1090" y="414" font-size="14" fill="#1B3139">then two gold</text><text x="1090" y="434" font-size="14" fill="#1B3139">tables on top.</text><text x="1090" y="454" font-size="14" fill="#1B3139">Serverless,</text><text x="1090" y="474" font-size="14" fill="#1B3139">triggered.</text>
+<g filter="url(#shadow)"><rect x="760" y="448" width="250" height="212" rx="12" fill="#FFFFFF" stroke="#DCE0E2" stroke-width="1"/></g>
+<text x="784" y="482" font-size="16" font-weight="700" fill="#1B3139">Gold tables (Delta)</text><text x="784" y="504" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#5A6F77">&lt;CATALOG&gt;.&lt;GOLD_SCHEMA&gt;</text>
+<text x="784" y="532" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#1B3139">&lt;table&gt;_current</text><text x="784" y="550" font-size="12" fill="#5A6F77">one row per key, as in Postgres</text>
+<text x="784" y="574" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#1B3139">product_insights</text><text x="784" y="592" font-size="12" fill="#5A6F77">sales, stock and ratings per product</text>
+<text x="784" y="616" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#1B3139">review_sentiment</text><text x="784" y="634" font-size="12" fill="#5A6F77">ai_analyze_sentiment per review</text>
+<path d="M302,233 H358" fill="none" stroke="#1B3139" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M660,233 H758" fill="none" stroke="#FF3621" stroke-width="2" marker-end="url(#arrow-lava)"/><text x="710" y="222" font-size="12" font-weight="500" fill="#BD2B26" text-anchor="middle">read</text><circle cx="710" cy="256" r="12" fill="#BD2B26"/><text x="710" y="261" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<path d="M1010,233 H1140 Q1155,233 1155,248 V270" fill="none" stroke="#1B3139" stroke-width="2" marker-end="url(#arrow)"/><circle cx="1040" cy="212" r="12" fill="#1B3139"/><text x="1040" y="217" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<path d="M1155,518 V539 Q1155,554 1140,554 H1012" fill="none" stroke="#1B3139" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M760,510 H662" fill="none" stroke="#FF3621" stroke-width="2" marker-end="url(#arrow-lava)"/><text x="710" y="499" font-size="12" font-weight="500" fill="#BD2B26" text-anchor="middle">synced tables</text><circle cx="710" cy="532" r="12" fill="#BD2B26"/><text x="710" y="537" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<path d="M360,540 H302" fill="none" stroke="#1B3139" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="40" y="708" font-size="14" fill="#5A6F77">(1) is the only part that differs between the two settings. (2) runs on demand. (3) refreshes in 4.4 and 4.7. Step 5 reads the same Unity Catalog catalog.</text>
+</svg>
