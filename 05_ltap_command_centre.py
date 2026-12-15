@@ -11,7 +11,7 @@
 # MAGIC tables in the same statement. Each query sees every transaction committed before it started. There is no CDC, no
 # MAGIC sync job and no pipeline in between. This is **LTAP**: transactions and analytics on the same data.
 # MAGIC
-# MAGIC ![Step 5 architecture: the storefront and the traffic notebook write to Lakebase; a Real-Time warehouse joins the live tables with Delta; the Command Centre app pushes the results to every browser](./images/ltap_architecture.svg)
+# MAGIC ![Step 5 architecture: the storefront and the traffic notebook write to Lakebase; a Real-Time warehouse joins the live tables with Delta; the Command Centre app pushes the results to every browser](./images/ltap_architecture.png)
 # MAGIC
 # MAGIC | Part | What happens |
 # MAGIC |---|---|
