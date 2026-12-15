@@ -11,10 +11,12 @@ import {
   Tag,
   TrendingUp,
 } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { money, type Product, type Sentiment } from '@/lib/api';
 import { useApp } from '@/lib/store';
 import { TONE } from '@/lib/tones';
+import { prefetch } from '@/lib/useFetch';
 
 const CATEGORY_STYLE: Record<string, { icon: typeof Tag; gradient: string }> = {
   Electronics: { icon: Laptop, gradient: 'from-sky-500 to-blue-700' },
@@ -76,11 +78,34 @@ export function SentimentBadge({ sentiment }: { sentiment: Sentiment | null }) {
   return <Badge className={`${SENTIMENT_STYLE[sentiment]} capitalize hover:opacity-90`}>{sentiment}</Badge>;
 }
 
+/**
+ * Link handlers that load a product's details before the click. Hover waits 120 ms, so sweeping the pointer across
+ * the grid does not fire a request for every card it passes; keyboard focus prefetches at once.
+ */
+function usePrefetchProduct(id: number) {
+  const timer = useRef<number | null>(null);
+  const path = `/api/products/${id}`;
+  const cancel = () => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = null;
+  };
+  useEffect(() => cancel, []);
+  return {
+    onMouseEnter: () => {
+      cancel();
+      timer.current = window.setTimeout(() => prefetch(path), 120);
+    },
+    onMouseLeave: cancel,
+    onFocus: () => prefetch(path),
+  };
+}
+
 export function ProductCard({ product }: { product: Product }) {
   const { addToCart } = useApp();
+  const warm = usePrefetchProduct(product.id);
   return (
     <Card className="overflow-hidden flex flex-col py-0 gap-0">
-      <Link to={`/product/${product.id}`} className="relative block">
+      <Link to={`/product/${product.id}`} className="relative block" {...warm}>
         <ProductArt category={product.category} className="h-36 w-full" />
         <div className="absolute top-2 left-2">
           <BestSellerBadge rank={product.sales_rank} />
@@ -88,7 +113,7 @@ export function ProductCard({ product }: { product: Product }) {
       </Link>
       <CardContent className="flex flex-col gap-2 p-4 flex-1">
         <div className="text-xs uppercase tracking-wide text-muted-foreground">{product.category}</div>
-        <Link to={`/product/${product.id}`} className="font-semibold leading-tight hover:text-primary">
+        <Link to={`/product/${product.id}`} className="font-semibold leading-tight hover:text-primary" {...warm}>
           {product.name}
         </Link>
         {product.review_count > 0 ? (

@@ -1,16 +1,39 @@
-import { Badge, Button, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@databricks/appkit-ui/react';
+import {
+  Badge,
+  Button,
+  Skeleton,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@databricks/appkit-ui/react';
 import { Database, ShoppingCart, Store } from 'lucide-react';
+import { lazy, Suspense } from 'react';
 import { Link, NavLink, Outlet, RouterProvider, createBrowserRouter } from 'react-router';
 import { useTheme } from 'next-themes';
 import { Toaster } from 'sonner';
 import { ThemeProvider, ThemeToggle } from '@/components/theme';
+import { productsPath } from '@/lib/api';
 import { AppProvider, useApp } from '@/lib/store';
+import { prefetch } from '@/lib/useFetch';
 import { CartPage } from '@/pages/CartPage';
 import { HomePage } from '@/pages/HomePage';
-import { InsightsPage } from '@/pages/InsightsPage';
 import { OrdersPage } from '@/pages/OrdersPage';
 import { ProductPage } from '@/pages/ProductPage';
 import { ShopPage } from '@/pages/ShopPage';
+
+// Insights is the only page with a chart, so its code loads on demand and the first page load stays small.
+const loadInsightsPage = () => import('@/pages/InsightsPage');
+const InsightsPage = lazy(() => loadInsightsPage().then((m) => ({ default: m.InsightsPage })));
+
+/** Start loading a page's data (and code) when the pointer or keyboard focus reaches its link. */
+const warm = (path: string, code?: () => Promise<unknown>) => {
+  const go = () => {
+    prefetch(path);
+    void code?.();
+  };
+  return { onMouseEnter: go, onFocus: go };
+};
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
   `px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
@@ -54,17 +77,17 @@ function Layout() {
             <Store className="h-5 w-5" /> DataCart
           </Link>
           <nav className="flex gap-1">
-            <NavLink to="/" end className={navClass}>
+            <NavLink to="/" end className={navClass} {...warm('/api/featured')}>
               Home
             </NavLink>
-            <NavLink to="/shop" className={navClass}>
+            <NavLink to="/shop" className={navClass} {...warm(productsPath())}>
               Shop
             </NavLink>
-            <NavLink to="/orders" className={navClass}>
+            <NavLink to="/orders" className={navClass} {...warm('/api/orders')}>
               Orders
             </NavLink>
             {features.insights && (
-              <NavLink to="/insights" className={navClass}>
+              <NavLink to="/insights" className={navClass} {...warm('/api/insights', loadInsightsPage)}>
                 Insights
               </NavLink>
             )}
@@ -107,7 +130,14 @@ const router = createBrowserRouter([
       { path: '/product/:id', element: <ProductPage /> },
       { path: '/cart', element: <CartPage /> },
       { path: '/orders', element: <OrdersPage /> },
-      { path: '/insights', element: <InsightsPage /> },
+      {
+        path: '/insights',
+        element: (
+          <Suspense fallback={<Skeleton className="h-96" />}>
+            <InsightsPage />
+          </Suspense>
+        ),
+      },
     ],
   },
 ]);

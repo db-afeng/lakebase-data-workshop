@@ -25,6 +25,13 @@ type Handler = (req: Request, res: Response) => Promise<unknown>;
 
 function wrap(fn: Handler) {
   return (req: Request, res: Response) => {
+    // Server-Timing shows the app's own time in the browser's Network tab (Timing), apart from network time.
+    const start = performance.now();
+    const json = res.json.bind(res);
+    res.json = (body) => {
+      if (!res.headersSent) res.setHeader('Server-Timing', `app;dur=${(performance.now() - start).toFixed(1)}`);
+      return json(body);
+    };
     fn(req, res).catch((e: unknown) => {
       const status = e instanceof HttpError ? e.status : 500;
       if (status === 500) console.error(`[api] ${req.method} ${req.path}:`, e);
@@ -52,79 +59,66 @@ async function shopper(db: Db, req: Request): Promise<{ id: number; email: strin
   const email = (req.header('x-forwarded-email') || DEMO_EMAIL).toLowerCase();
   let id = customerIds.get(email);
   if (!id) {
-    const found = await db.query<{ id: number }>(`SELECT id FROM ${S}.customers WHERE email = $1`, [email]);
-    if (found.rows[0]) {
-      id = found.rows[0].id;
-    } else {
-      await db.query(`INSERT INTO ${S}.customers (name, email) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING`, [
-        displayName(email),
-        email,
-      ]);
-      const created = await db.query<{ id: number }>(`SELECT id FROM ${S}.customers WHERE email = $1`, [email]);
-      id = created.rows[0].id;
-    }
+    // Insert-or-find in one statement: `ins` returns the new id, or the SELECT finds the existing row.
+    const { rows } = await db.query<{ id: number }>(
+      `WITH ins AS (
+         INSERT INTO ${S}.customers (name, email) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING RETURNING id
+       )
+       SELECT id FROM ins UNION ALL SELECT id FROM ${S}.customers WHERE email = $2 LIMIT 1`,
+      [displayName(email), email]
+    );
+    id = rows[0].id;
     customerIds.set(email, id);
   }
   return { id, email, name: displayName(email) };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Optional reads from the synced tables. Any failure just means "not available (yet)".
+// Optional reads from the synced tables. They are LEFT JOINed into the main query (no extra round trip), and any
+// failure just means "not available (yet)": the query runs again without them.
 // ---------------------------------------------------------------------------------------------------------------
-interface Insight {
-  product_id: number;
-  sales_rank: number;
-  units_sold_30d: number;
-  stock_status: string;
+interface Analytics {
+  insights: string | null; // quoted table name, or null when the table is not readable
+  sentiment: string | null;
 }
 
-async function insightsByProduct(db: Db): Promise<Map<number, Insight>> {
-  const out = new Map<number, Insight>();
-  const name = qualified(INSIGHTS_TABLE);
-  if (!name || !(await getFeatures(db)).insights) return out;
-  try {
-    const { rows } = await db.query<Insight>(
-      `SELECT product_id::int AS product_id, sales_rank::int AS sales_rank,
-              units_sold_30d::int AS units_sold_30d, stock_status FROM ${name}`
-    );
-    for (const r of rows) out.set(r.product_id, r);
-  } catch {
-    invalidateFeatures();
-  }
-  return out;
-}
+const NO_ANALYTICS: Analytics = { insights: null, sentiment: null };
 
-async function sentimentByReview(db: Db, reviewIds: number[]): Promise<Map<number, string>> {
-  const out = new Map<number, string>();
-  const name = qualified(SENTIMENT_TABLE);
-  if (!name || reviewIds.length === 0 || !(await getFeatures(db)).sentiment) return out;
+async function withAnalytics<T>(db: Db, run: (a: Analytics) => Promise<T>): Promise<T> {
+  const f = await getFeatures(db);
+  const a: Analytics = {
+    insights: f.insights ? qualified(INSIGHTS_TABLE) : null,
+    sentiment: f.sentiment ? qualified(SENTIMENT_TABLE) : null,
+  };
+  if (!a.insights && !a.sentiment) return run(NO_ANALYTICS);
   try {
-    const { rows } = await db.query<{ review_id: number; sentiment: string | null }>(
-      `SELECT review_id::int AS review_id, sentiment FROM ${name} WHERE review_id = ANY($1::int[])`,
-      [reviewIds]
-    );
-    for (const r of rows) if (r.sentiment) out.set(r.review_id, r.sentiment);
-  } catch {
-    invalidateFeatures();
+    return await run(a);
+  } catch (e) {
+    if (e instanceof HttpError) throw e;
+    invalidateFeatures(); // e.g. the sync replaced the table: re-check soon, serve the page without it now
+    return run(NO_ANALYTICS);
   }
-  return out;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // SQL fragments
 // ---------------------------------------------------------------------------------------------------------------
-const PRODUCT_COLUMNS = `
-  p.id, p.name, p.description, p.category, p.price::float8 AS price,
-  COALESCE(i.quantity, 0)::int AS stock, COALESCE(i.reorder_level, 10)::int AS reorder_level,
-  COALESCE(r.avg_rating, 0)::float8 AS avg_rating, COALESCE(r.review_count, 0)::int AS review_count`;
-
-const PRODUCT_FROM = `
+/** Products with stock, ratings and (once synced) the best-seller columns from product_insights. */
+function productSelect(a: Analytics) {
+  return `
+  SELECT p.id, p.name, p.description, p.category, p.price::float8 AS price,
+    COALESCE(i.quantity, 0)::int AS stock, COALESCE(i.reorder_level, 10)::int AS reorder_level,
+    COALESCE(r.avg_rating, 0)::float8 AS avg_rating, COALESCE(r.review_count, 0)::int AS review_count,
+    ${a.insights ? 'pi.sales_rank::int' : 'NULL::int'} AS sales_rank,
+    ${a.insights ? 'pi.units_sold_30d::int' : 'NULL::int'} AS units_sold_30d
   FROM ${S}.products p
   LEFT JOIN ${S}.inventory i ON i.product_id = p.id
   LEFT JOIN (
     SELECT product_id, AVG(rating) AS avg_rating, COUNT(*) AS review_count
     FROM ${S}.reviews GROUP BY product_id
-  ) r ON r.product_id = p.id`;
+  ) r ON r.product_id = p.id
+  ${a.insights ? `LEFT JOIN ${a.insights} pi ON pi.product_id = p.id` : ''}`;
+}
 
 type ProductRow = {
   id: number;
@@ -136,15 +130,9 @@ type ProductRow = {
   reorder_level: number;
   avg_rating: number;
   review_count: number;
+  sales_rank: number | null;
+  units_sold_30d: number | null;
 };
-
-async function withInsights(db: Db, products: ProductRow[]) {
-  const insights = await insightsByProduct(db);
-  return products.map((p) => {
-    const i = insights.get(p.id);
-    return { ...p, sales_rank: i?.sales_rank ?? null, units_sold_30d: i?.units_sold_30d ?? null };
-  });
-}
 
 async function cartFor(db: Queryable, customerId: number) {
   const { rows } = await db.query<{
@@ -214,12 +202,17 @@ export function registerRoutes(app: Application, db: Db) {
         params.push(`%${search}%`);
         where.push(`p.name ILIKE $${params.length}`);
       }
-      const { rows } = await db.query<ProductRow>(
-        `SELECT ${PRODUCT_COLUMNS} ${PRODUCT_FROM} ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY p.id`,
-        params
+      // Independent queries run in parallel on separate pooled connections: one round trip of waiting, not two.
+      const [products, cats] = await withAnalytics(db, (a) =>
+        Promise.all([
+          db.query<ProductRow>(
+            `${productSelect(a)} ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY p.id`,
+            params
+          ),
+          db.query<{ category: string }>(`SELECT DISTINCT category FROM ${S}.products ORDER BY 1`),
+        ])
       );
-      const cats = await db.query<{ category: string }>(`SELECT DISTINCT category FROM ${S}.products ORDER BY 1`);
-      res.json({ products: await withInsights(db, rows), categories: cats.rows.map((c) => c.category) });
+      res.json({ products: products.rows, categories: cats.rows.map((c) => c.category) });
     })
   );
 
@@ -228,54 +221,52 @@ export function registerRoutes(app: Application, db: Db) {
     wrap(async (req, res) => {
       const id = Number(req.params.id);
       if (!Number.isInteger(id)) throw new HttpError(400, 'Invalid product id');
-      const { rows } = await db.query<ProductRow>(`SELECT ${PRODUCT_COLUMNS} ${PRODUCT_FROM} WHERE p.id = $1`, [id]);
-      if (!rows[0]) throw new HttpError(404, 'Product not found');
-      const reviews = await db.query<{
-        id: number;
-        rating: number;
-        title: string;
-        body: string;
-        created_at: string;
-        reviewer: string;
-      }>(
-        `SELECT r.id, r.rating::int AS rating, r.title, r.body, r.created_at, c.name AS reviewer
-         FROM ${S}.reviews r JOIN ${S}.customers c ON c.id = r.customer_id
-         WHERE r.product_id = $1 ORDER BY r.created_at DESC, r.id DESC LIMIT 100`,
-        [id]
+      const [product, reviews] = await withAnalytics(db, (a) =>
+        Promise.all([
+          db.query<ProductRow>(`${productSelect(a)} WHERE p.id = $1`, [id]),
+          db.query<{
+            id: number;
+            rating: number;
+            title: string;
+            body: string;
+            created_at: string;
+            reviewer: string;
+            sentiment: string | null;
+          }>(
+            `SELECT r.id, r.rating::int AS rating, r.title, r.body, r.created_at, c.name AS reviewer,
+                    ${a.sentiment ? 'rs.sentiment' : 'NULL::text'} AS sentiment
+             FROM ${S}.reviews r JOIN ${S}.customers c ON c.id = r.customer_id
+             ${a.sentiment ? `LEFT JOIN ${a.sentiment} rs ON rs.review_id = r.id` : ''}
+             WHERE r.product_id = $1 ORDER BY r.created_at DESC, r.id DESC LIMIT 100`,
+            [id]
+          ),
+        ])
       );
-      const sentiments = await sentimentByReview(
-        db,
-        reviews.rows.map((r) => r.id)
-      );
-      const [product] = await withInsights(db, rows);
-      res.json({
-        product,
-        reviews: reviews.rows.map((r) => ({ ...r, sentiment: sentiments.get(r.id) ?? null })),
-      });
+      if (!product.rows[0]) throw new HttpError(404, 'Product not found');
+      res.json({ product: product.rows[0], reviews: reviews.rows });
     })
   );
 
   app.get(
     '/api/featured',
     wrap(async (_req, res) => {
-      const topRated = await db.query<ProductRow>(
-        `SELECT ${PRODUCT_COLUMNS} ${PRODUCT_FROM}
-         WHERE r.review_count >= 3 ORDER BY r.avg_rating DESC, r.review_count DESC LIMIT 4`
+      const [topRated, bestSellers, counts] = await withAnalytics(db, (a) =>
+        Promise.all([
+          db.query<ProductRow>(
+            `${productSelect(a)} WHERE r.review_count >= 3 ORDER BY r.avg_rating DESC, r.review_count DESC LIMIT 4`
+          ),
+          db.query<ProductRow>(
+            `${productSelect(a)}
+             JOIN (SELECT product_id, SUM(quantity) AS units FROM ${S}.order_items GROUP BY product_id) s
+               ON s.product_id = p.id
+             ORDER BY s.units DESC LIMIT 4`
+          ),
+          db.query<{ products: number; categories: number }>(
+            `SELECT count(*)::int AS products, count(DISTINCT category)::int AS categories FROM ${S}.products`
+          ),
+        ])
       );
-      const bestSellers = await db.query<ProductRow>(
-        `SELECT ${PRODUCT_COLUMNS} ${PRODUCT_FROM}
-         JOIN (SELECT product_id, SUM(quantity) AS units FROM ${S}.order_items GROUP BY product_id) s
-           ON s.product_id = p.id
-         ORDER BY s.units DESC LIMIT 4`
-      );
-      const counts = await db.query<{ products: number; categories: number }>(
-        `SELECT count(*)::int AS products, count(DISTINCT category)::int AS categories FROM ${S}.products`
-      );
-      res.json({
-        top_rated: await withInsights(db, topRated.rows),
-        best_sellers: await withInsights(db, bestSellers.rows),
-        ...counts.rows[0],
-      });
+      res.json({ top_rated: topRated.rows, best_sellers: bestSellers.rows, ...counts.rows[0] });
     })
   );
 
@@ -297,19 +288,22 @@ export function registerRoutes(app: Application, db: Db) {
       if (!body.success) throw new HttpError(400, 'Invalid cart item');
       const me = await shopper(db, req);
       const { product_id, quantity } = body.data;
+      // Check the stock and add to the cart in one statement: the INSERT only runs when the product is in stock.
       const stock = await db.query<{ stock: number }>(
-        `SELECT COALESCE(i.quantity, 0)::int AS stock FROM ${S}.products p
-         LEFT JOIN ${S}.inventory i ON i.product_id = p.id WHERE p.id = $1`,
-        [product_id]
+        `WITH s AS (
+           SELECT p.id, COALESCE(i.quantity, 0)::int AS stock FROM ${S}.products p
+           LEFT JOIN ${S}.inventory i ON i.product_id = p.id WHERE p.id = $2
+         ), ins AS (
+           INSERT INTO ${S}.cart_items (customer_id, product_id, quantity)
+           SELECT $1, id, $3 FROM s WHERE stock > 0
+           ON CONFLICT (customer_id, product_id) DO UPDATE
+             SET quantity = LEAST(${S}.cart_items.quantity + EXCLUDED.quantity, 99)
+         )
+         SELECT stock FROM s`,
+        [me.id, product_id, Math.max(quantity, 1)]
       );
       if (!stock.rows[0]) throw new HttpError(404, 'Product not found');
       if (stock.rows[0].stock < 1) throw new HttpError(409, 'This product is sold out');
-      await db.query(
-        `INSERT INTO ${S}.cart_items (customer_id, product_id, quantity) VALUES ($1, $2, $3)
-         ON CONFLICT (customer_id, product_id) DO UPDATE
-           SET quantity = LEAST(${S}.cart_items.quantity + EXCLUDED.quantity, 99)`,
-        [me.id, product_id, Math.max(quantity, 1)]
-      );
       res.json(await cartFor(db, me.id));
     })
   );
@@ -365,24 +359,30 @@ export function registerRoutes(app: Application, db: Db) {
             );
           }
         }
+        // Each step handles every cart line at once (unnest turns the arrays into rows), so a checkout costs the
+        // same number of round trips whether the cart holds one item or twenty.
+        const ids = cart.items.map((i) => i.product_id);
+        const qtys = cart.items.map((i) => i.quantity);
         const created = await tx.query<{ id: number }>(
-          `INSERT INTO ${S}.orders (customer_id, status, total) VALUES ($1, 'pending', $2) RETURNING id`,
-          [me.id, cart.subtotal]
+          `WITH o AS (
+             INSERT INTO ${S}.orders (customer_id, status, total) VALUES ($1, 'pending', $2) RETURNING id
+           ), lines AS (
+             INSERT INTO ${S}.order_items (order_id, product_id, quantity, unit_price, line_total)
+             SELECT o.id, l.product_id, l.quantity, l.unit_price, l.line_total
+             FROM o, unnest($3::int[], $4::int[], $5::numeric[], $6::numeric[])
+               AS l(product_id, quantity, unit_price, line_total)
+           )
+           SELECT id FROM o`,
+          [me.id, cart.subtotal, ids, qtys, cart.items.map((i) => i.price), cart.items.map((i) => i.line_total)]
         );
         const orderId = created.rows[0].id;
-        for (const item of cart.items) {
-          await tx.query(
-            `INSERT INTO ${S}.order_items (order_id, product_id, quantity, unit_price, line_total)
-             VALUES ($1, $2, $3, $4, $5)`,
-            [orderId, item.product_id, item.quantity, item.price, item.line_total]
-          );
-          const updated = await tx.query(
-            `UPDATE ${S}.inventory SET quantity = quantity - $2, updated_at = NOW()
-             WHERE product_id = $1 AND quantity >= $2`,
-            [item.product_id, item.quantity]
-          );
-          if (updated.rowCount !== 1) throw new HttpError(409, `Not enough stock for ${item.name}`);
-        }
+        const updated = await tx.query(
+          `UPDATE ${S}.inventory inv SET quantity = inv.quantity - l.quantity, updated_at = NOW()
+           FROM unnest($1::int[], $2::int[]) AS l(product_id, quantity)
+           WHERE inv.product_id = l.product_id AND inv.quantity >= l.quantity`,
+          [ids, qtys]
+        );
+        if (updated.rowCount !== cart.items.length) throw new HttpError(409, 'Not enough stock for your cart');
         await tx.query(`DELETE FROM ${S}.cart_items WHERE customer_id = $1`, [me.id]);
         return { id: orderId, total: cart.subtotal, item_count: cart.item_count };
       });
@@ -394,26 +394,20 @@ export function registerRoutes(app: Application, db: Db) {
     '/api/orders',
     wrap(async (req, res) => {
       const me = await shopper(db, req);
-      const orders = await db.query<{
-        id: number;
-        status: string;
-        total: number;
-        currency: string;
-        created_at: string;
-      }>(
-        `SELECT id, status, total::float8 AS total, currency, created_at FROM ${S}.orders
-         WHERE customer_id = $1 ORDER BY created_at DESC, id DESC LIMIT 50`,
+      // Orders and their line items in one query: Postgres nests the items as a JSON array per order.
+      const orders = await db.query(
+        `SELECT o.id, o.status, o.total::float8 AS total, o.currency, o.created_at,
+                COALESCE((
+                  SELECT json_agg(json_build_object('order_id', oi.order_id, 'name', p.name,
+                           'quantity', oi.quantity, 'line_total', oi.line_total::float8) ORDER BY oi.id)
+                  FROM ${S}.order_items oi JOIN ${S}.products p ON p.id = oi.product_id
+                  WHERE oi.order_id = o.id
+                ), '[]'::json) AS items
+         FROM ${S}.orders o
+         WHERE o.customer_id = $1 ORDER BY o.created_at DESC, o.id DESC LIMIT 50`,
         [me.id]
       );
-      const items = await db.query<{ order_id: number; name: string; quantity: number; line_total: number }>(
-        `SELECT oi.order_id, p.name, oi.quantity, oi.line_total::float8 AS line_total
-         FROM ${S}.order_items oi JOIN ${S}.products p ON p.id = oi.product_id
-         WHERE oi.order_id = ANY($1::int[]) ORDER BY oi.id`,
-        [orders.rows.map((o) => o.id)]
-      );
-      res.json({
-        orders: orders.rows.map((o) => ({ ...o, items: items.rows.filter((i) => i.order_id === o.id) })),
-      });
+      res.json({ orders: orders.rows });
     })
   );
 

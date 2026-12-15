@@ -2,7 +2,7 @@ import { Button, Input, Skeleton } from '@databricks/appkit-ui/react';
 import { Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ProductGrid } from '@/components/product';
-import type { Product } from '@/lib/api';
+import { productsPath, type Product } from '@/lib/api';
 import { useFetch } from '@/lib/useFetch';
 
 export function ShopPage() {
@@ -15,8 +15,9 @@ export function ShopPage() {
     return () => clearTimeout(t);
   }, [searchInput]);
 
-  const qs = new URLSearchParams({ category, search }).toString();
-  const { data, error, loading } = useFetch<{ products: Product[]; categories: string[] }>(`/api/products?${qs}`);
+  const { data, error, loading } = useFetch<{ products: Product[]; categories: string[] }>(
+    productsPath(category, search)
+  );
 
   return (
     <div className="space-y-6">
