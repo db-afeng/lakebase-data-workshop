@@ -151,4 +151,4 @@ if not sessions.empty:
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC **Next:** `04_lakehouse_sync_pipeline`.
+# MAGIC **Next:** `04_lakebase_to_lakehouse`.

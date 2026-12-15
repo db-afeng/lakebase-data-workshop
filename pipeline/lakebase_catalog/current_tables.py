@@ -1,7 +1,8 @@
-# Current state of the DataCart tables in Lakebase, for workspaces without Lakehouse Sync (FREE_EDITION = True).
+# Current state of the DataCart tables in Lakebase, read through a Unity Catalog catalog (USE_CDF_PIPELINES = False).
 #
-# Databricks Free Edition stores every catalog on default storage, and Lakehouse Sync does not support that, so there is
-# no change feed to replay. Instead, notebook 04 registers the Lakebase database as a Unity Catalog catalog, and each
+# There is no change feed to replay here (that's the Lakehouse Sync path in pipeline/lakehouse_sync/, which also needs
+# a catalog that isn't on default storage, so it can't run on Free Edition). Instead, notebook 04 registers the Lakebase
+# database as a Unity Catalog catalog, and each
 # pipeline update reads the live Postgres tables through it as a snapshot. AUTO CDC FROM SNAPSHOT compares that snapshot
 # with the previous one and applies only the differences: new rows are inserted, changed rows updated, missing rows
 # deleted. The result is the same <table>_current streaming tables as the Lakehouse Sync path, so everything downstream

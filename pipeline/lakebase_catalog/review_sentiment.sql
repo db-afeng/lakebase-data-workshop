@@ -1,5 +1,5 @@
 -- Gold: AI sentiment for every review, synced back to Lakebase so shoppers can filter reviews by sentiment.
--- Free Edition version (FREE_EDITION = True): there is no change feed to stream from, so this is a materialized view
+-- Unity Catalog version (USE_CDF_PIPELINES = False): there is no change feed to stream from, so this is a materialized view
 -- over reviews_current. ai_analyze_sentiment returns positive, negative, neutral or mixed. A materialized view that
 -- calls an AI function is recomputed in full on each pipeline update: about 250 reviews here, so a few seconds.
 -- The Lakehouse Sync version (pipeline/lakehouse_sync/review_sentiment.sql) streams instead, and analyzes each review once.

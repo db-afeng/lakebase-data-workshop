@@ -1,0 +1,6 @@
+{
+  "_comment": "Each group runs as ONE statement on the Real-Time warehouse (tiles UNION ALL'd as JSON rows): one Lakebase snapshot per group, and the per-statement cost of reading live Lakebase data is paid once, not once per tile. every_s is the minimum interval between runs; a run that takes longer just delays the next one.",
+  "live": { "tiles": ["pulse", "live_series", "feed", "storefront_orders"], "every_s": 1 },
+  "ops": { "tiles": ["stockout", "categories", "campaigns", "segments"], "every_s": 3 },
+  "trend": { "tiles": ["trend"], "every_s": 30 }
+}

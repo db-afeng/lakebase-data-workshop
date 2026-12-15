@@ -13,7 +13,10 @@
 # MAGIC | Databricks App | `datacart-<user>-<hash>` |
 # MAGIC | Change feed (Lakehouse Sync) | `<catalog>.datacart_cdf_<user>.lb_<table>_history` |
 # MAGIC | Pipeline + synced tables | `<catalog>.datacart_gold_<user>`, synced into Postgres schema `datacart_gold_<user>` |
-# MAGIC | UC catalog over Lakebase | `datacart_pg_<user>` (step 4 source when `FREE_EDITION = True`; optional in step 2 otherwise) |
+# MAGIC | UC catalog over Lakebase | `datacart_pg_<user>` (registered in step 4 when `USE_CDF_PIPELINES = False`; step 5 reads it with Lakehouse//RT) |
+# MAGIC | Mock lakehouse tables (step 5) | `<catalog>.datacart_ltap_<user>` |
+# MAGIC | Real-Time warehouse (step 5) | `datacart-rt-<user>` |
+# MAGIC | Command Centre app (step 5) | `datacart-cc-<user>-<hash>` |
 
 # COMMAND ----------
 
@@ -53,29 +56,42 @@ def _value(name, default):
     return v.strip() if isinstance(v, str) and v.strip() else default
 
 
-FREE_EDITION = bool(globals().get("FREE_EDITION", False))  # no Lakehouse Sync: step 4 reads Lakebase through a UC catalog
-CATALOG = _value("CATALOG", "workspace" if FREE_EDITION else "")
+USE_CDF_PIPELINES = bool(globals().get("USE_CDF_PIPELINES", False))  # False: step 4 reads Lakebase through a UC catalog
+CATALOG = _value("CATALOG", "" if USE_CDF_PIPELINES else "workspace")
 CDF_SCHEMA = _value("CDF_SCHEMA", f"datacart_cdf_{USER_SLUG}")
 GOLD_SCHEMA = _value("GOLD_SCHEMA", f"datacart_gold_{USER_SLUG}")
 PROJECT_NAME = _value("PROJECT_NAME", f"datacart-workshop-{USER_DASH}"[:63].rstrip("-"))
 BRANCH = _value("BRANCH", "production")
 APP_NAME = _value("APP_NAME", f"datacart-{USER_DASH[:14].strip('-')}-{_HASH4}")
+LTAP_SCHEMA = _value("LTAP_SCHEMA", f"datacart_ltap_{USER_SLUG}")
+RT_WAREHOUSE_ID = _value("RT_WAREHOUSE_ID", "")
+RT_WAREHOUSE_NAME = _value("RT_WAREHOUSE_NAME", f"datacart-rt-{USER_DASH}")
+RT_WAREHOUSE_SIZE = _value("RT_WAREHOUSE_SIZE", "Small")
+COMMAND_CENTRE_APP_NAME = _value("COMMAND_CENTRE_APP_NAME", f"datacart-cc-{USER_DASH[:11].strip('-')}-{_HASH4}")
+LTAP_TIMEZONE = _value("LTAP_TIMEZONE", "UTC")
+TRAFFIC_ORDERS_PER_SECOND = float(globals().get("TRAFFIC_ORDERS_PER_SECOND", 15) or 0)
+TRAFFIC_MINUTES = float(globals().get("TRAFFIC_MINUTES", 10) or 0)
+TRAFFIC_BACKFILL_HOURS = float(globals().get("TRAFFIC_BACKFILL_HOURS", 2) or 0)
+TRAFFIC_FLASH_SALES_AT = sorted(float(m) for m in (globals().get("TRAFFIC_FLASH_SALES_AT") or []))
+TRAFFIC_STOCKOUT_AT = sorted(float(m) for m in (globals().get("TRAFFIC_STOCKOUT_AT") or []))
 DELETE_APP = bool(globals().get("DELETE_APP", True))
+DELETE_LTAP = bool(globals().get("DELETE_LTAP", True))
 DELETE_LAKEBASE_PROJECT = bool(globals().get("DELETE_LAKEBASE_PROJECT", True))
 
-for _name, _val in {"CDF_SCHEMA": CDF_SCHEMA, "GOLD_SCHEMA": GOLD_SCHEMA}.items():
+for _name, _val in {"CDF_SCHEMA": CDF_SCHEMA, "GOLD_SCHEMA": GOLD_SCHEMA, "LTAP_SCHEMA": LTAP_SCHEMA}.items():
     if not re.fullmatch(r"[a-z_][a-z0-9_]*", _val):
         raise ValueError(f"{_name}='{_val}': use lowercase letters, digits and underscores (it is also a Postgres schema name).")
-if not re.fullmatch(r"[a-z][a-z0-9-]{0,28}[a-z0-9]", APP_NAME):
-    raise ValueError(f"APP_NAME='{APP_NAME}': 2-30 lowercase letters, digits or hyphens, starting with a letter.")
+for _name, _val in {"APP_NAME": APP_NAME, "COMMAND_CENTRE_APP_NAME": COMMAND_CENTRE_APP_NAME}.items():
+    if not re.fullmatch(r"[a-z][a-z0-9-]{0,28}[a-z0-9]", _val):
+        raise ValueError(f"{_name}='{_val}': 2-30 lowercase letters, digits or hyphens, starting with a letter.")
 
 PG_DATABASE = "databricks_postgres"  # the database every new Lakebase project starts with
 PG_SCHEMA = "ecommerce"  # the app's tables, same schema name as in PGlite
-APP_TABLES = ["customers", "products", "inventory", "orders", "order_items", "cart_items", "reviews"]
+APP_TABLES = ["customers", "products", "inventory", "orders", "order_items", "cart_items", "reviews", "purchase_orders"]
 INSIGHTS_TABLE = "product_insights"
 SENTIMENT_TABLE = "review_sentiment"
 PIPELINE_NAME = f"datacart-analytics-{USER_DASH}"
-LAKEBASE_CATALOG = f"datacart_pg_{USER_SLUG}"  # UC catalog over your Lakebase database (step 2 by hand, or step 4 on Free Edition)
+LAKEBASE_CATALOG = f"datacart_pg_{USER_SLUG}"  # UC catalog over your Lakebase database (step 4 with USE_CDF_PIPELINES = False)
 
 
 def notebook_dir():
@@ -85,9 +101,11 @@ def notebook_dir():
 
 REPO_DIR = notebook_dir()
 APP_SOURCE_PATH = f"{REPO_DIR}/app"
+COMMAND_CENTRE_SOURCE_PATH = f"{REPO_DIR}/command_centre"
 PIPELINE_SOURCE_PATH = f"{REPO_DIR}/pipeline"
 # Shared datasets live in pipeline/; the <table>_current tables (and review_sentiment) depend on where the changes come from.
-PIPELINE_MODE_PATH = f"{PIPELINE_SOURCE_PATH}/{'free_edition' if FREE_EDITION else 'lakehouse_sync'}"
+PIPELINE_MODES = {True: "lakehouse_sync", False: "lakebase_catalog"}  # USE_CDF_PIPELINES -> pipeline/<folder>
+PIPELINE_MODE_PATH = f"{PIPELINE_SOURCE_PATH}/{PIPELINE_MODES[USE_CDF_PIPELINES]}"
 
 # COMMAND ----------
 
@@ -141,37 +159,40 @@ def get_app(name=None):
         return None
 
 
-def wait_for_app_compute(timeout_s=900, poll_s=15):
+def wait_for_app_compute(timeout_s=900, poll_s=15, name=None):
+    name = name or APP_NAME
     start = time.time()
     while time.time() - start < timeout_s:
-        state = ((get_app() or {}).get("compute_status") or {}).get("state")
-        print(f"[{int(time.time() - start)}s] {APP_NAME} compute: {state}")
+        state = ((get_app(name) or {}).get("compute_status") or {}).get("state")
+        print(f"[{int(time.time() - start)}s] {name} compute: {state}")
         if state == "ACTIVE":
             return
         if state == "STOPPED":
-            api("POST", f"/api/2.0/apps/{APP_NAME}/start")
+            api("POST", f"/api/2.0/apps/{name}/start")
         time.sleep(poll_s)
-    raise TimeoutError(f"{APP_NAME} compute did not become ACTIVE in time. Re-run this cell.")
+    raise TimeoutError(f"{name} compute did not become ACTIVE in time. Re-run this cell.")
 
 
-def set_app_resources(resources):
-    app = get_app() or {}
+def set_app_resources(resources, name=None):
+    name = name or APP_NAME
+    app = get_app(name) or {}
     retry_until_ready(
-        lambda: api("PATCH", f"/api/2.0/apps/{APP_NAME}",
-                    body={"name": APP_NAME, "description": app.get("description", ""), "resources": resources}),
-        what=f"{APP_NAME} resources",
+        lambda: api("PATCH", f"/api/2.0/apps/{name}",
+                    body={"name": name, "description": app.get("description", ""), "resources": resources}),
+        what=f"{name} resources",
     )
-    print(f"{APP_NAME} resources: " + (", ".join(r["name"] for r in resources) or "(none)"))
+    print(f"{name} resources: " + (", ".join(r["name"] for r in resources) or "(none)"))
 
 
-def wait_for_app_sp(timeout_s=300, poll_s=10):
+def wait_for_app_sp(timeout_s=300, poll_s=10, name=None):
+    name = name or APP_NAME
     start = time.time()
     while True:
-        sp = (get_app() or {}).get("service_principal_client_id")
+        sp = (get_app(name) or {}).get("service_principal_client_id")
         if sp:
             return sp
         if time.time() - start > timeout_s:
-            raise TimeoutError(f"{APP_NAME} has no service principal yet. Wait a minute and re-run this cell.")
+            raise TimeoutError(f"{name} has no service principal yet. Wait a minute and re-run this cell.")
         time.sleep(poll_s)
 
 
@@ -183,21 +204,23 @@ def app_env(target=None):
     return env
 
 
-def deploy_app(env):
+def deploy_app(env, name=None, source_code_path=None):
     """Deploy a snapshot of the app folder. env is sent with the request and replaces the env list in app.yaml for this
     deployment (the command still comes from app.yaml), so one source folder serves every participant and every step."""
-    body = {"source_code_path": APP_SOURCE_PATH, "mode": "SNAPSHOT",
+    name = name or APP_NAME
+    body = {"source_code_path": source_code_path or APP_SOURCE_PATH, "mode": "SNAPSHOT",
             "env_vars": [{"name": k, "value": str(v)} for k, v in env.items()]}
-    dep = retry_until_ready(lambda: api("POST", f"/api/2.0/apps/{APP_NAME}/deployments", body=body),
-                            what=f"{APP_NAME} deployment slot")
-    print(f"{APP_NAME}: deployment {dep.get('deployment_id')} started (the platform installs and builds the app, ~3-5 min)")
+    dep = retry_until_ready(lambda: api("POST", f"/api/2.0/apps/{name}/deployments", body=body),
+                            what=f"{name} deployment slot")
+    print(f"{name}: deployment {dep.get('deployment_id')} started (the platform installs and builds the app, ~3-5 min)")
     return dep
 
 
-def wait_for_deployment(deployment_id, timeout_s=1200, poll_s=15):
+def wait_for_deployment(deployment_id, timeout_s=1200, poll_s=15, name=None):
+    name = name or APP_NAME
     start = time.time()
     while time.time() - start < timeout_s:
-        app = get_app() or {}
+        app = get_app(name) or {}
         active, pending = app.get("active_deployment") or {}, app.get("pending_deployment") or {}
         dep = pending if pending.get("deployment_id") == deployment_id else active
         state = (dep.get("status") or {}).get("state")
@@ -207,7 +230,7 @@ def wait_for_deployment(deployment_id, timeout_s=1200, poll_s=15):
             return app
         if dep.get("deployment_id") == deployment_id and state == "FAILED":
             raise RuntimeError(f"Deployment failed: {(dep.get('status') or {}).get('message')}. "
-                               f"Open the app's Logs tab: {WORKSPACE_HOST}/apps/{APP_NAME}/logs")
+                               f"Open the app's Logs tab: {WORKSPACE_HOST}/apps/{name}/logs")
         time.sleep(poll_s)
     raise TimeoutError("The deployment is still running. Re-run this cell.")
 
@@ -349,10 +372,13 @@ def read_repo_file(relative_path):
 # COMMAND ----------
 
 print(f"Hello {USER_EMAIL}. Your workshop settings (from workshop_variables):")
-print(f"  FREE_EDITION  : {FREE_EDITION}" + ("  (step 4 reads Lakebase through a UC catalog, no Lakehouse Sync)" if FREE_EDITION else ""))
+print(f"  USE_CDF_PIPELINES : {USE_CDF_PIPELINES}  (step 4: " + ("Lakehouse Sync change feed + pipeline)" if USE_CDF_PIPELINES
+      else f"Lakebase registered as UC catalog {LAKEBASE_CATALOG}, pipeline reads snapshots)"))
 print(f"  CATALOG       : {CATALOG or '(not set: set CATALOG in workshop_variables)'}")
 print(f"  CDF_SCHEMA    : {CDF_SCHEMA}")
 print(f"  GOLD_SCHEMA   : {GOLD_SCHEMA}")
 print(f"  PROJECT_NAME  : {PROJECT_NAME}")
 print(f"  BRANCH        : {BRANCH}")
 print(f"  APP_NAME      : {APP_NAME}")
+print(f"  Step 5 (LTAP) : schema {CATALOG or '<CATALOG>'}.{LTAP_SCHEMA}, warehouse {RT_WAREHOUSE_ID or RT_WAREHOUSE_NAME}, "
+      f"app {COMMAND_CENTRE_APP_NAME}, timezone {LTAP_TIMEZONE}")

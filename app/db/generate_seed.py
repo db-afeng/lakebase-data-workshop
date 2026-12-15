@@ -126,8 +126,16 @@ insert("customers", ["id", "name", "email", "created_at"],
        [[str(c[0]), q(c[1]), q(c[2]), ago(c[3])] for c in customers])
 
 # Products and inventory.
-insert("products", ["id", "name", "description", "category", "price", "created_at"],
-       [[str(i), q(p[0]), q(p[3]), q(p[1]), f"{p[2]:.2f}", ago(300 * DAY)] for i, p in enumerate(PRODUCTS, 1)])
+# SKUs: category prefix + running number, e.g. ELE-101 (the ERP extract in step 5 uses the same scheme).
+CATEGORY_SKU = {"Electronics": "ELE", "Clothing": "CLO", "Home": "HOM", "Sports": "SPO", "Outdoors": "OUT",
+                "Stationery": "STA"}
+skus, per_cat = [], {}
+for p in PRODUCTS:
+    per_cat[p[1]] = per_cat.get(p[1], 0) + 1
+    skus.append(f"{CATEGORY_SKU[p[1]]}-{100 + per_cat[p[1]]:03d}")
+insert("products", ["id", "sku", "name", "description", "category", "price", "created_at"],
+       [[str(i), q(skus[i - 1]), q(p[0]), q(p[3]), q(p[1]), f"{p[2]:.2f}", ago(300 * DAY)]
+        for i, p in enumerate(PRODUCTS, 1)])
 
 # Popularity drives orders: cheaper and well-reviewed products sell more.
 popularity = []
@@ -163,7 +171,7 @@ for order_id in range(1, 601):
         price = PRODUCTS[pid - 1][2]
         line = round(price * qty, 2)
         total += line
-        items.append([str(item_id), str(order_id), str(pid), str(qty), f"{price:.2f}", f"{line:.2f}"])
+        items.append([str(item_id), str(order_id), str(pid), str(qty), f"{price:.2f}", f"{line:.2f}", ago(minutes)])
         item_id += 1
     if days_ago > 10:
         status = rng.choices(["delivered", "cancelled"], weights=[95, 5])[0]
@@ -174,7 +182,7 @@ for order_id in range(1, 601):
     updated = max(0, minutes - rng.randint(60, 5 * DAY)) if status != "pending" else minutes
     orders.append([str(order_id), str(cust), q(status), f"{total:.2f}", "'USD'", ago(minutes), ago(updated)])
 insert("orders", ["id", "customer_id", "status", "total", "currency", "created_at", "updated_at"], orders)
-insert("order_items", ["id", "order_id", "product_id", "quantity", "unit_price", "line_total"], items)
+insert("order_items", ["id", "order_id", "product_id", "quantity", "unit_price", "line_total", "created_at"], items)
 
 # Reviews: ~250, leaning the way each product's bias says.
 reviews = []

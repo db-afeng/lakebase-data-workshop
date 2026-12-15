@@ -8,16 +8,18 @@
 # MAGIC
 # MAGIC Run this **once, when you have finished**. It removes only what the workshop created, in this order:
 # MAGIC
+# MAGIC 0. Step 5 (`DELETE_LTAP = True`): the Command Centre app, the `LTAP_SCHEMA` Delta tables and the Real-Time warehouse
+# MAGIC    step 5 created (`RT_WAREHOUSE_NAME`). A warehouse you created by hand and set in `RT_WAREHOUSE_ID` is kept.
 # MAGIC 1. The two synced tables (and their sync pipelines).
 # MAGIC 2. The SDP pipeline `datacart-analytics-<user>`.
-# MAGIC 3. The Lakehouse Sync (CDF) configuration on your branch (there is none with `FREE_EDITION = True`).
-# MAGIC 4. The Unity Catalog catalog over your Lakebase database, if you registered one in step 2 (or step 4 on Free Edition).
+# MAGIC 3. The Lakehouse Sync (CDF) configuration on your branch, if you used `USE_CDF_PIPELINES = True`.
+# MAGIC 4. The Unity Catalog catalog over your Lakebase database (step 4 with `USE_CDF_PIPELINES = False`, or by hand in step 2).
 # MAGIC 5. The DataCart app (`DELETE_APP = True`), or, if you keep it, switches it back to PGlite.
 # MAGIC 6. Your Lakebase project, **purged** with every branch and row in it (`DELETE_LAKEBASE_PROJECT = True`). Purged
 # MAGIC    projects cannot be recovered. With `False` the project and the app's tables stay; only the synced copies are dropped.
 # MAGIC 7. The Unity Catalog schemas `CDF_SCHEMA` and `GOLD_SCHEMA`, with everything in them.
 # MAGIC
-# MAGIC The two flags live in `workshop_variables` (cleanup section). **Action:** check them, then **Run all**.
+# MAGIC The flags live in `workshop_variables` (cleanup section). **Action:** check them, then **Run all**.
 
 # COMMAND ----------
 
@@ -102,6 +104,27 @@ def drop_gold_pg_schema():
         conn.execute(f'DROP SCHEMA IF EXISTS "{GOLD_SCHEMA}" CASCADE')
 
 
+def delete_command_centre():
+    if not get_app(COMMAND_CENTRE_APP_NAME):
+        raise NotFound(f"app {COMMAND_CENTRE_APP_NAME} not found")
+    api("DELETE", f"/api/2.0/apps/{COMMAND_CENTRE_APP_NAME}")
+
+
+def delete_rt_warehouse():
+    found = [wh for wh in w.warehouses.list() if wh.name == RT_WAREHOUSE_NAME]
+    if not found:
+        raise NotFound(f"warehouse {RT_WAREHOUSE_NAME} not found")
+    for wh in found:
+        w.warehouses.delete(wh.id)
+
+
+if DELETE_LTAP:
+    attempt(f"app {COMMAND_CENTRE_APP_NAME}", delete_command_centre)
+    if RT_WAREHOUSE_ID:
+        print(f"Kept     warehouse {RT_WAREHOUSE_ID} (yours, from RT_WAREHOUSE_ID)")
+    else:
+        attempt(f"warehouse {RT_WAREHOUSE_NAME}", delete_rt_warehouse)
+    attempt(f"schema {CATALOG}.{LTAP_SCHEMA}", lambda: spark.sql(f"DROP SCHEMA IF EXISTS `{CATALOG}`.`{LTAP_SCHEMA}` CASCADE"))
 for table in (INSIGHTS_TABLE, SENTIMENT_TABLE):
     attempt(f"synced table {CATALOG}.{GOLD_SCHEMA}.{table}_synced", lambda t=table: delete_synced(t))
 attempt(f"pipeline {PIPELINE_NAME}", delete_pipeline)
@@ -139,6 +162,13 @@ if DELETE_LAKEBASE_PROJECT and find_project(PROJECT_NAME):
     left.append(f"Lakebase project {PROJECT_NAME}")
 if DELETE_APP and get_app():
     left.append(f"app {APP_NAME}")
+if DELETE_LTAP:
+    if get_app(COMMAND_CENTRE_APP_NAME):
+        left.append(f"app {COMMAND_CENTRE_APP_NAME}")
+    if not RT_WAREHOUSE_ID and any(wh.name == RT_WAREHOUSE_NAME for wh in w.warehouses.list()):
+        left.append(f"warehouse {RT_WAREHOUSE_NAME}")
+    if spark.catalog.databaseExists(f"{CATALOG}.{LTAP_SCHEMA}"):
+        left.append(f"schema {CATALOG}.{LTAP_SCHEMA}")
 if api("GET", "/api/2.0/pipelines", query={"filter": f"name LIKE '{PIPELINE_NAME}'"}).get("statuses"):
     left.append(f"pipeline {PIPELINE_NAME}")
 
