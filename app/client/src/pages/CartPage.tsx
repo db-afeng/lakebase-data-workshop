@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { ProductArt } from '@/components/product';
 import { api, money, type Cart } from '@/lib/api';
 import { useApp } from '@/lib/store';
+import { invalidateFetchCache } from '@/lib/useFetch';
 
 export function CartPage() {
   const { cart, setCart } = useApp();
@@ -25,6 +26,7 @@ export function CartPage() {
     try {
       const order = await api<{ id: number; total: number }>('/api/checkout', { method: 'POST' });
       setCart({ items: [], subtotal: 0, item_count: 0 });
+      invalidateFetchCache(); // stock, best sellers and orders all changed
       toast.success(`Order #${order.id} placed: ${money(order.total)}`);
       void navigate('/orders');
     } catch (e) {

@@ -18,7 +18,7 @@ import { toast } from 'sonner';
 import { BestSellerBadge, ProductArt, SentimentBadge, Stars, StockBadge } from '@/components/product';
 import { api, money, type Product, type Review, type Sentiment } from '@/lib/api';
 import { useApp } from '@/lib/store';
-import { useFetch } from '@/lib/useFetch';
+import { invalidateFetchCache, useFetch } from '@/lib/useFetch';
 
 const SENTIMENTS: Sentiment[] = ['positive', 'negative', 'mixed', 'neutral'];
 
@@ -135,6 +135,7 @@ function ReviewForm({ productId, onPosted }: { productId: number; onPosted: () =
     try {
       await api(`/api/products/${productId}/reviews`, { method: 'POST', body: { rating, title, body } });
       toast.success('Thanks for your review!');
+      invalidateFetchCache('/api/products', '/api/featured'); // ratings changed on every product list
       setTitle('');
       setBody('');
       onPosted();

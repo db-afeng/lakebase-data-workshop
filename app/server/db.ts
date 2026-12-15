@@ -63,6 +63,8 @@ export async function createPgliteDb(): Promise<Db> {
   };
 }
 
+const WARM_CONNECTIONS = 4;
+
 export async function createLakebaseDb(pool: LakebasePool): Promise<Db> {
   const db: Db = {
     kind: 'lakebase',
@@ -91,7 +93,11 @@ export async function createLakebaseDb(pool: LakebasePool): Promise<Db> {
     },
   };
   try {
-    const { rows } = await db.query<{ n: number }>('SELECT count(*)::int AS n FROM ecommerce.products');
+    // Open a few connections now (pages run their queries in parallel), so the first shopper does not wait for them.
+    const [{ rows }] = await Promise.all([
+      db.query<{ n: number }>('SELECT count(*)::int AS n FROM ecommerce.products'),
+      ...Array.from({ length: WARM_CONNECTIONS - 1 }, () => db.query('SELECT 1')),
+    ]);
     console.log(`[db] Connected to Lakebase: ${rows[0]?.n ?? 0} products in ecommerce.products`);
   } catch (e) {
     // Do not crash the app: the storefront shows the error, and the notebook tells you how to fix the grants.

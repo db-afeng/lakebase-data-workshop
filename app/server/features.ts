@@ -25,6 +25,7 @@ export interface Features {
 
 const TTL_MS = 30_000;
 let cache: { at: number; value: Features } | null = null;
+let refreshing: Promise<Features> | null = null;
 
 async function readable(db: Db, table: string): Promise<boolean> {
   const name = qualified(table);
@@ -38,10 +39,25 @@ async function readable(db: Db, table: string): Promise<boolean> {
   }
 }
 
+function refresh(db: Db): Promise<Features> {
+  refreshing ??= Promise.all([readable(db, INSIGHTS_TABLE), readable(db, SENTIMENT_TABLE)])
+    .then(([insights, sentiment]) => {
+      cache = { at: Date.now(), value: { insights, sentiment } };
+      return cache.value;
+    })
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+}
+
+/**
+ * Which synced tables the app can read. Only the very first call waits for the check; after that the cached answer
+ * comes back at once and a stale one is re-checked in the background, so no shopper request pays for the probe.
+ */
 export async function getFeatures(db: Db): Promise<Features> {
-  if (cache && Date.now() - cache.at < TTL_MS) return cache.value;
-  const [insights, sentiment] = await Promise.all([readable(db, INSIGHTS_TABLE), readable(db, SENTIMENT_TABLE)]);
-  cache = { at: Date.now(), value: { insights, sentiment } };
+  if (!cache) return refresh(db);
+  if (Date.now() - cache.at >= TTL_MS) void refresh(db);
   return cache.value;
 }
 

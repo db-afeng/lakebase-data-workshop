@@ -110,5 +110,9 @@ export async function api<T>(path: string, init?: { method?: string; body?: unkn
   return data as T;
 }
 
+/** The Shop page's request. One function, so the nav link prefetches exactly the URL the page asks for. */
+export const productsPath = (category = '', search = '') =>
+  `/api/products?${new URLSearchParams({ category, search }).toString()}`;
+
 export const money = (n: number) =>
   n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 });
