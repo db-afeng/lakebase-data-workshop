@@ -15,13 +15,15 @@
 # MAGIC | 1 | `01_workshop_setup` | Unity Catalog schemas for later, and the DataCart app on an in-memory PGlite database |
 # MAGIC | 2 | `02_seed_lakebase` | The app's tables in Lakebase, filled with seed data |
 # MAGIC | 3 | `03_redeploy_app_with_lakebase` | Redeploy the app with the `USE_LAKEBASE` flag on |
-# MAGIC | 4 | `04_lakehouse_sync_pipeline` | Lakebase → Delta change feed, an SDP pipeline, and synced tables back to the app |
+# MAGIC | 4 | `04_lakebase_to_lakehouse` | Lakebase → lakehouse (a Unity Catalog catalog, or a Lakehouse Sync change feed), an SDP pipeline, and synced tables back to the app |
+# MAGIC | 5 | `05_ltap_command_centre` | Live analytics on the app's tables with a Real-Time warehouse, and the Command Centre app |
+# MAGIC | 6 | `06_ltap_traffic` | Simulated traffic for the Command Centre |
 # MAGIC | end | `99_cleanup` | Remove everything the workshop created |
 # MAGIC
 # MAGIC ### Most of the time you create the project by hand
 # MAGIC 1. Open **Lakebase** from the app switcher (top right) and click **New project**.
 # MAGIC 2. Give it a name, for example `datacart-workshop-<your username>`.
-# MAGIC 3. Choose **Postgres 17**. Lakehouse Sync (step 4) needs it.
+# MAGIC 3. Choose **Postgres 17**. Lakehouse Sync (step 4 with `USE_CDF_PIPELINES = True`) needs it.
 # MAGIC 4. Keep the other defaults and create it. You get a `production` branch, a `databricks_postgres` database and a read-write compute.
 # MAGIC 5. Open **`workshop_variables`** and set `PROJECT_NAME` to the name you chose.
 # MAGIC

@@ -9,7 +9,7 @@
 # MAGIC This notebook prepares the defaults every later step uses, then deploys the app you will work with all day.
 # MAGIC
 # MAGIC 1. **Unity Catalog schemas** in your `CATALOG`:
-# MAGIC    * `CDF_SCHEMA`: where Lakehouse Sync writes the app's change feed in step 4. It must exist before you start the sync.
+# MAGIC    * `CDF_SCHEMA`: where Lakehouse Sync writes the app's change feed in step 4 (only with `USE_CDF_PIPELINES = True`). It must exist before you start the sync.
 # MAGIC    * `GOLD_SCHEMA`: where the pipeline writes its tables, and where the synced tables back to Lakebase live.
 # MAGIC 2. **The DataCart storefront**, a Databricks App built with [AppKit](https://developers.databricks.com/docs/appkit/v0/)
 # MAGIC    (Node.js + React). Shoppers browse products, fill a cart, check out and write reviews.
@@ -29,17 +29,18 @@
 # MAGIC %md
 # MAGIC ### 1.1 Create the Unity Catalog schemas
 # MAGIC Both are plain schemas. Lakehouse Sync needs its destination schema to exist already, and the catalog must not use
-# MAGIC default storage (catalogs on default storage are not supported for Lakehouse Sync).
+# MAGIC default storage (catalogs on default storage are not supported for Lakehouse Sync, or for step 5).
 # MAGIC
-# MAGIC **Free Edition** (`FREE_EDITION = True`): every catalog is on default storage, so there is no Lakehouse Sync and no
-# MAGIC `CDF_SCHEMA`. Only `GOLD_SCHEMA` is created, in the `workspace` catalog unless you set another one.
+# MAGIC `CDF_SCHEMA` is only created with `USE_CDF_PIPELINES = True` (Lakehouse Sync in step 4). With `False`, the default,
+# MAGIC only `GOLD_SCHEMA` is created, in the `workspace` catalog unless you set another one. That's also the setting for
+# MAGIC Free Edition, where every catalog is on default storage. (Switch later? Step 4 creates `CDF_SCHEMA` if it's missing.)
 
 # COMMAND ----------
 
 if not CATALOG:
     raise ValueError("Set CATALOG in workshop_variables first.")
 schemas = [(GOLD_SCHEMA, "DataCart pipeline tables and synced tables (step 4)")]
-if not FREE_EDITION:  # on Free Edition there is no Lakehouse Sync, so no change feed schema
+if USE_CDF_PIPELINES:  # the change feed schema is only needed for Lakehouse Sync
     schemas.insert(0, (CDF_SCHEMA, "Lakehouse Sync change feed of the DataCart app (step 4)"))
 for schema, purpose in schemas:
     spark.sql(f"CREATE SCHEMA IF NOT EXISTS `{CATALOG}`.`{schema}` COMMENT '{purpose}, for {USER_EMAIL}. Safe to delete.'")
@@ -58,7 +59,7 @@ try:
     target = lakebase_target(PROJECT_NAME, BRANCH)
     print(f"Found {target['project']} (Postgres {target['pg_version']}), branch {target['branch_id']}")
     if target["pg_version"] and target["pg_version"] < 17:
-        print("WARNING: Lakehouse Sync (step 4) needs Postgres 17. Create a new project on Postgres 17 and set PROJECT_NAME.")
+        print("WARNING: Lakehouse Sync (step 4 with USE_CDF_PIPELINES = True) needs Postgres 17. Create a new project on Postgres 17 and set PROJECT_NAME.")
 except Exception as e:
     print(f"Not found yet: {str(e)[:200]}")
     print("That is fine for now. Create the project (by hand, or with 00_optional_lakebase_project_setup) before step 2.")

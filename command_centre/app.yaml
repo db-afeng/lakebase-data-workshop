@@ -1,0 +1,7 @@
+# DataCart Command Centre on Databricks Apps. The platform installs dependencies and runs `pnpm run build` before
+# this command.
+#
+# Notebook 05 deploys this folder through the Apps API and sends the environment with each deployment (deployment
+# env_vars replace this list): RT_WAREHOUSE_ID, LAKEBASE_CATALOG, LAKEBASE_SCHEMA, LAKEHOUSE_CATALOG,
+# LAKEHOUSE_SCHEMA, DEMO_TIMEZONE, STOREFRONT_APP, SIM_CUSTOMER_MIN, SIM_CUSTOMER_MAX. See .env.example.
+command: ['pnpm', 'run', 'start']

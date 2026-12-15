@@ -13,10 +13,15 @@
 # MAGIC | Table (Postgres schema `ecommerce`) | What goes in |
 # MAGIC |---|---|
 # MAGIC | `products`, `inventory` | 30 products in 6 categories, with stock levels (a few running low, one sold out) |
-# MAGIC | `customers` | 40 shoppers. Every workshop participant becomes one more the first time they open the app |
+# MAGIC | `customers` | 40 shoppers. Every workshop participant becomes one more the first time they open the app. Plus 50,000 simulated shoppers for steps 5-6 |
 # MAGIC | `orders`, `order_items` | ~600 orders over the last 120 days |
 # MAGIC | `reviews` | ~250 reviews, some glowing and some not. Step 4 runs an AI function over them |
 # MAGIC | `cart_items` | Empty: shoppers' carts |
+# MAGIC | `purchase_orders` | Empty: restocking orders, raised by the traffic in step 6 |
+# MAGIC
+# MAGIC The schema already has what steps 5-6 use (sales channel and campaign on orders, SKUs, a sale time on order lines,
+# MAGIC purchase orders, and three functions for the traffic notebook). The storefront ignores them. Creating them now means
+# MAGIC the tables never change shape later, which matters once step 4 streams them with Lakehouse Sync.
 # MAGIC
 # MAGIC **You** create these tables (connected as your own Databricks identity), so you own them. In step 3 you grant the app's
 # MAGIC service principal exactly what it needs.
@@ -31,6 +36,10 @@
 # COMMAND ----------
 
 # MAGIC %run ./_workshop_config
+
+# COMMAND ----------
+
+# MAGIC %run ./_ltap_config
 
 # COMMAND ----------
 
@@ -65,16 +74,33 @@ with pg_connect(target) as conn:
         conn.execute(seed_sql)
         after = {t: conn.execute(f"SELECT count(*) FROM {PG_SCHEMA}.{t}").fetchone()[0] for t in APP_TABLES}
 for t in APP_TABLES:
-    print(f"{PG_SCHEMA}.{t:<12} {after[t] - before[t]:>5} inserted, {after[t]:>5} rows in total")
+    print(f"{PG_SCHEMA}.{t:<16} {after[t] - before[t]:>5} inserted, {after[t]:>5} rows in total")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### 2.3 Get the tables ready for the change feed (used in step 4)
+# MAGIC ### 2.2b Simulated shoppers for steps 5-6
+# MAGIC The traffic notebook in step 6 plays 50,000 shoppers. They get ids from 1,000,001, far above the seed customers and
+# MAGIC anyone who signs in to the storefront (new shoppers continue after them), so step 5 can tell real orders from
+# MAGIC simulated ones. The names are generated the same way as the mock CRM table in step 5, so the two line up.
+
+# COMMAND ----------
+
+with pg_connect(target) as conn:
+    for stmt in pg_seed_statements():
+        conn.execute(stmt)
+    n_sim = conn.execute(f"SELECT count(*) FROM {PG_SCHEMA}.customers WHERE id BETWEEN %s AND %s",
+                         (SIM_CUSTOMER_MIN, SIM_CUSTOMER_MAX)).fetchone()[0]
+print(f"{n_sim:,} simulated customers (ids {SIM_CUSTOMER_MIN:,} to {SIM_CUSTOMER_MAX:,})")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### 2.3 Get the tables ready for the change feed (step 4 with `USE_CDF_PIPELINES = True`)
 # MAGIC In step 4, **Lakehouse Sync** streams every insert, update and delete from these tables into Delta. It reads the
 # MAGIC Postgres write-ahead log, and for each update it needs the *whole* old row, not just the primary key. That is what
-# MAGIC `REPLICA IDENTITY FULL` tells Postgres to log. (On Free Edition step 4 reads snapshots instead, so this is not
-# MAGIC needed there, but it does no harm.)
+# MAGIC `REPLICA IDENTITY FULL` tells Postgres to log. (With `USE_CDF_PIPELINES = False`, the default, step 4 reads
+# MAGIC snapshots instead, so this isn't needed, but it does no harm and lets you switch later.)
 
 # COMMAND ----------
 
@@ -118,8 +144,8 @@ with pg_connect(target) as conn:
 # MAGIC 4. Open the **SQL editor**, choose a **serverless** SQL warehouse, and run the queries printed below.
 # MAGIC
 # MAGIC **Notice:** the catalog is read-only and every query runs against the live Postgres rows, with no copy job.
-# MAGIC Creating a catalog needs `CREATE CATALOG` on the metastore. If you do not have it, read along: nothing later depends
-# MAGIC on this catalog. `99_cleanup` deletes it.
+# MAGIC Creating a catalog needs `CREATE CATALOG` on the metastore. With `USE_CDF_PIPELINES = False` (the default), step 4
+# MAGIC registers this catalog for you if it isn't there yet, and steps 4 and 5 read it. `99_cleanup` deletes it.
 
 # COMMAND ----------
 
