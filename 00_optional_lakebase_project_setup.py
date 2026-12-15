@@ -20,6 +20,8 @@
 # MAGIC | 6 | `06_ltap_traffic` | Simulated traffic for the Command Centre |
 # MAGIC | end | `99_cleanup` | Remove everything the workshop created |
 # MAGIC
+# MAGIC ![The workshop map: Lakebase project (0), the app on PGlite (1), seeded Lakebase tables (2), the app on Lakebase (3), the lakehouse loop with a pipeline and synced tables (4), live analytics with a Real-Time warehouse (5) and simulated traffic (6), with step 0 highlighted](./images/workshop_step0.png)
+# MAGIC
 # MAGIC ### Most of the time you create the project by hand
 # MAGIC 1. Open **Lakebase** from the app switcher (top right) and click **New project**.
 # MAGIC 2. Give it a name, for example `datacart-workshop-<your username>`.

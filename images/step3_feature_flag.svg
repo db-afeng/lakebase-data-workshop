@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="664" viewBox="0 0 1280 664" font-family="'DM Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <title>Step 3: with USE_LAKEBASE=false the app's Db interface uses PGlite inside the process and data is lost on restart. With USE_LAKEBASE=true the same routes and SQL go through the AppKit lakebase() plugin's connection pool, as the service principal with a fresh OAuth token per connection, to the Lakebase project, and data survives restarts.</title>
+  <!-- Databricks palette: Navy 800 #1B3139, Navy 600 #1B5162, Navy 300 #C4CCD6, Lava 600 #FF3621, Lava 700 #BD2B26, Lava 800 #801C17, Oat Light #F9F7F4, Oat Medium #EEEDE9, Gray Text #5A6F77, Gray Lines #DCE0E2, Green 800 #095A35, tints #DBEEE4 #FAE0DB -->
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1B3139"/></marker>
+    <marker id="arrow-lava" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#FF3621"/></marker>
+    <marker id="arrow-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5A6F77"/></marker>
+    <filter id="shadow" x="-6%" y="-6%" width="112%" height="124%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#1B3139" flood-opacity="0.12"/></filter>
+  </defs>
+  <rect width="1280" height="664" fill="#F9F7F4"/>
+<text x="40" y="56" font-size="24" font-weight="700" fill="#1B3139">Step 3: one flag, same code</text><text x="40" y="84" font-size="16" fill="#5A6F77">The routes and the SQL do not change. Only where Postgres lives does.</text>
+<text x="40" y="132" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#BD2B26" letter-spacing="1.2">USE_LAKEBASE=false · STEP 1</text>
+<rect x="40" y="144" width="580" height="492" rx="16" fill="#EEEDE9" stroke="#EEEDE9" stroke-width="1"/>
+<g filter="url(#shadow)"><rect x="64" y="168" width="532" height="276" rx="12" fill="#FFFFFF" stroke="#1B3139" stroke-width="1.5"/></g><path d="M64,180 a12,12 0 0 1 12,-12 h508 a12,12 0 0 1 12,12 v28 h-532 z" fill="#1B3139"/>
+<text x="88" y="194" font-size="14" font-weight="700" fill="#FFFFFF">DataCart app process</text>
+<rect x="88" y="224" width="484" height="60" rx="8" fill="#EEEDE9" stroke="#DCE0E2" stroke-width="1"/>
+<text x="108" y="250" font-size="14" font-weight="700" fill="#1B3139">Routes and SQL</text><text x="108" y="272" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#5A6F77">app/server/routes.ts</text>
+<rect x="88" y="296" width="484" height="60" rx="8" fill="#EEEDE9" stroke="#DCE0E2" stroke-width="1"/>
+<text x="108" y="322" font-size="14" font-weight="700" fill="#1B3139">One Db interface</text>
+<path d="M330,284 V294" fill="none" stroke="#1B3139" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M330,356 V366" fill="none" stroke="#1B3139" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="660" y="132" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#BD2B26" letter-spacing="1.2">USE_LAKEBASE=true · STEP 3</text>
+<rect x="660" y="144" width="580" height="492" rx="16" fill="#EEEDE9" stroke="#EEEDE9" stroke-width="1"/>
+<g filter="url(#shadow)"><rect x="684" y="168" width="532" height="276" rx="12" fill="#FFFFFF" stroke="#1B3139" stroke-width="1.5"/></g><path d="M684,180 a12,12 0 0 1 12,-12 h508 a12,12 0 0 1 12,12 v28 h-532 z" fill="#1B3139"/>
+<text x="708" y="194" font-size="14" font-weight="700" fill="#FFFFFF">DataCart app process</text>
+<rect x="708" y="224" width="484" height="60" rx="8" fill="#EEEDE9" stroke="#DCE0E2" stroke-width="1"/>
+<text x="728" y="250" font-size="14" font-weight="700" fill="#1B3139">Routes and SQL</text><text x="728" y="272" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#5A6F77">app/server/routes.ts</text>
+<rect x="708" y="296" width="484" height="60" rx="8" fill="#EEEDE9" stroke="#DCE0E2" stroke-width="1"/>
+<text x="728" y="322" font-size="14" font-weight="700" fill="#1B3139">One Db interface</text>
+<path d="M950,284 V294" fill="none" stroke="#1B3139" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M950,356 V366" fill="none" stroke="#1B3139" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="108" y="344" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#5A6F77">app/server/db.ts → createPgliteDb()</text>
+<rect x="88" y="368" width="484" height="64" rx="8" fill="#FFFFFF" stroke="#1B5162" stroke-width="2"/>
+<text x="108" y="394" font-size="14" font-weight="700" fill="#1B3139">PGlite · in memory</text><text x="108" y="416" font-size="12" fill="#5A6F77">schema and seed loaded at every start</text>
+<rect x="64" y="500" width="532" height="64" rx="12" fill="none" stroke="#C4CCD6" stroke-width="1" stroke-dasharray="6 6"/>
+<text x="330" y="537" font-size="14" fill="#5A6F77" text-anchor="middle">Nothing outside the app process</text>
+<rect x="64" y="584" width="532" height="32" rx="8" fill="#FAE0DB"/>
+<text x="330" y="605" font-size="14" font-weight="700" fill="#801C17" text-anchor="middle">Restart: your orders, carts and reviews are lost</text>
+<text x="728" y="344" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#5A6F77">app/server/db.ts → createLakebaseDb(pool)</text>
+<rect x="708" y="368" width="484" height="64" rx="8" fill="#FFFFFF" stroke="#1B5162" stroke-width="2"/>
+<text x="728" y="394" font-size="14" font-weight="700" fill="#1B3139">AppKit lakebase() plugin</text><text x="728" y="416" font-size="12" fill="#5A6F77">connection pool, as the app's service principal</text>
+<path d="M820,446 V498" fill="none" stroke="#1B3139" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="836" y="470" font-size="12" font-weight="500" fill="#1B3139">fresh OAuth token per new connection</text>
+<text x="836" y="488" font-size="12" fill="#5A6F77">PGHOST, PGUSER, ... from the postgres resource</text>
+<g filter="url(#shadow)"><rect x="684" y="500" width="532" height="64" rx="12" fill="#1B3139" stroke="#1B3139" stroke-width="1"/></g>
+<text x="708" y="526" font-size="14" font-weight="700" fill="#FFFFFF">Lakebase · &lt;project&gt;/&lt;branch&gt;</text><text x="708" y="548" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#C4CCD6">ecommerce.* · created and seeded in step 2</text>
+<rect x="684" y="584" width="532" height="32" rx="8" fill="#DBEEE4"/>
+<text x="950" y="605" font-size="14" font-weight="700" fill="#095A35" text-anchor="middle">Restart: everything is still there</text>
+<line x1="572" y1="254" x2="708" y2="254" stroke="#FF3621" stroke-width="2" stroke-dasharray="4 4"/>
+<rect x="608" y="243" width="64" height="22" rx="11" fill="#FFFFFF"/><text x="640.0" y="258" font-size="12" font-weight="500" fill="#BD2B26" text-anchor="middle">same</text>
+</svg>

@@ -6,12 +6,16 @@
 # MAGIC %md
 # MAGIC # Step 3: point the app at Lakebase with a feature flag (~6 min, mostly waiting)
 # MAGIC
+# MAGIC ![The workshop map: Lakebase project (0), the app on PGlite (1), seeded Lakebase tables (2), the app on Lakebase (3), the lakehouse loop with a pipeline and synced tables (4), live analytics with a Real-Time warehouse (5) and simulated traffic (6), with step 3 highlighted](./images/workshop_step3.png)
+# MAGIC
 # MAGIC The app code from step 1 already speaks Postgres. One environment variable decides where that Postgres is:
 # MAGIC
 # MAGIC | `USE_LAKEBASE` | Storage | What happens to your data on restart |
 # MAGIC |---|---|---|
 # MAGIC | `false` (step 1) | PGlite, in memory inside the app | Lost |
 # MAGIC | `true` (this notebook) | Your Lakebase project, through the AppKit `lakebase()` plugin | Kept |
+# MAGIC
+# MAGIC ![Step 3: the same routes and SQL behind one Db interface. With USE_LAKEBASE=false it uses PGlite inside the process and loses data on restart; with USE_LAKEBASE=true it uses the AppKit lakebase() plugin's pool, as the service principal with a fresh OAuth token per connection, and data survives restarts](./images/step3_feature_flag.png)
 # MAGIC
 # MAGIC Look at `app/server/server.ts`: with the flag on, the app registers AppKit's `lakebase()` plugin, which opens a
 # MAGIC connection pool as the app's **service principal**, minting a fresh OAuth token for every new connection. The routes

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="588" viewBox="0 0 1280 588" font-family="'DM Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <title>Step 1 architecture: your browser talks to the DataCart Databricks App. Inside the app process, the React client, the Node server and PGlite, an in-memory Postgres loaded from schema.sql and seed.sql. The app's service principal has no resources attached. Restarting the app erases all data.</title>
+  <!-- Databricks palette: Navy 800 #1B3139, Navy 600 #1B5162, Navy 300 #C4CCD6, Lava 600 #FF3621, Lava 700 #BD2B26, Lava 800 #801C17, Oat Light #F9F7F4, Oat Medium #EEEDE9, Gray Text #5A6F77, Gray Lines #DCE0E2, Green 800 #095A35, tints #DBEEE4 #FAE0DB -->
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1B3139"/></marker>
+    <marker id="arrow-lava" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#FF3621"/></marker>
+    <marker id="arrow-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5A6F77"/></marker>
+    <filter id="shadow" x="-6%" y="-6%" width="112%" height="124%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#1B3139" flood-opacity="0.12"/></filter>
+  </defs>
+  <rect width="1280" height="588" fill="#F9F7F4"/>
+<text x="40" y="56" font-size="24" font-weight="700" fill="#1B3139">Step 1: DataCart on PGlite</text><text x="40" y="84" font-size="16" fill="#5A6F77">Real Postgres semantics with nothing to set up, and nothing kept: the database lives inside the app process.</text>
+<text x="40" y="132" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#BD2B26" letter-spacing="1.2">YOU</text>
+<text x="340" y="132" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#BD2B26" letter-spacing="1.2">DATABRICKS APP · ITS OWN COMPUTE</text>
+<text x="1000" y="132" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#BD2B26" letter-spacing="1.2">IDENTITY AND LIFECYCLE</text>
+<g filter="url(#shadow)"><rect x="40" y="148" width="240" height="160" rx="12" fill="#FFFFFF" stroke="#DCE0E2" stroke-width="1"/></g>
+<text x="64" y="182" font-size="16" font-weight="700" fill="#1B3139">Your browser</text><text x="64" y="204" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#5A6F77">signed in to the workspace</text>
+<text x="64" y="232" font-size="14" fill="#1B3139">The app turns your</text><text x="64" y="252" font-size="14" fill="#1B3139">workspace identity</text><text x="64" y="272" font-size="14" fill="#1B3139">into a shopper.</text>
+<g filter="url(#shadow)"><rect x="340" y="148" width="600" height="400" rx="12" fill="#FFFFFF" stroke="#1B3139" stroke-width="1.5"/></g><path d="M340,160 a12,12 0 0 1 12,-12 h576 a12,12 0 0 1 12,12 v32 h-600 z" fill="#1B3139"/>
+<text x="364" y="176" font-family="'DM Mono', Menlo, monospace" font-size="14" font-weight="700" fill="#FFFFFF">datacart-&lt;user&gt;</text>
+<rect x="764" y="159" width="149" height="22" rx="11" fill="#1B5162"/><text x="838.5" y="174" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#FFFFFF" text-anchor="middle">USE_LAKEBASE=false</text>
+<rect x="364" y="212" width="552" height="80" rx="8" fill="#EEEDE9" stroke="#DCE0E2" stroke-width="1"/>
+<text x="384" y="242" font-size="14" font-weight="700" fill="#1B3139">React client</text><text x="384" y="266" font-size="12" fill="#5A6F77">Shop, product, cart and orders pages, built by pnpm run build</text>
+<path d="M640,292 V318" fill="none" stroke="#1B3139" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="364" y="320" width="552" height="80" rx="8" fill="#EEEDE9" stroke="#DCE0E2" stroke-width="1"/>
+<text x="384" y="350" font-size="14" font-weight="700" fill="#1B3139">Node server · AppKit server()</text><text x="384" y="374" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#5A6F77">app/server/routes.ts: the SQL the app runs</text>
+<path d="M640,400 V426" fill="none" stroke="#1B3139" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="364" y="428" width="552" height="100" rx="8" fill="#FFFFFF" stroke="#1B5162" stroke-width="2"/>
+<text x="384" y="458" font-size="14" font-weight="700" fill="#1B3139">PGlite · memory://</text><text x="384" y="482" font-size="14" fill="#1B3139">A whole Postgres, compiled to WebAssembly, inside the Node process.</text>
+<text x="384" y="508" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#5A6F77">loads app/db/schema.sql + seed.sql at every start</text>
+<path d="M282,252 H362" fill="none" stroke="#1B3139" stroke-width="2" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<g filter="url(#shadow)"><rect x="1000" y="148" width="240" height="160" rx="12" fill="#FFFFFF" stroke="#DCE0E2" stroke-width="1"/></g>
+<text x="1024" y="182" font-size="16" font-weight="700" fill="#1B3139">Service principal</text><text x="1024" y="204" font-family="'DM Mono', Menlo, monospace" font-size="12" fill="#5A6F77">the app's own identity</text>
+<text x="1024" y="232" font-size="14" fill="#1B3139">Created with the app.</text><text x="1024" y="252" font-size="14" fill="#1B3139">Nothing attached yet:</text><text x="1024" y="272" font-size="14" fill="#1B3139">PGlite needs no resources.</text>
+<g filter="url(#shadow)"><rect x="1000" y="332" width="240" height="216" rx="12" fill="#FFFFFF" stroke="#FF3621" stroke-width="2"/></g>
+<text x="1024" y="362" font-family="'DM Mono', Menlo, monospace" font-size="12" font-weight="500" fill="#BD2B26" letter-spacing="1.2">TRY IT IN 1.5</text>
+<text x="1024" y="390" font-size="16" font-weight="700" fill="#1B3139">Stop, then Start</text>
+<text x="1024" y="418" font-size="14" fill="#1B3139">The process ends and</text><text x="1024" y="438" font-size="14" fill="#1B3139">PGlite goes with it: your</text><text x="1024" y="458" font-size="14" fill="#1B3139">order, cart and review</text><text x="1024" y="478" font-size="14" fill="#1B3139">are gone.</text>
+<text x="1024" y="510" font-size="14" fill="#5A6F77">Step 3 moves the data to</text><text x="1024" y="530" font-size="14" fill="#5A6F77">Lakebase, where it stays.</text>
+</svg>

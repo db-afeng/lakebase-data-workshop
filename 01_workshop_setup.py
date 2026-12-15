@@ -8,6 +8,8 @@
 # MAGIC
 # MAGIC This notebook prepares the defaults every later step uses, then deploys the app you will work with all day.
 # MAGIC
+# MAGIC ![The workshop map: Lakebase project (0), the app on PGlite (1), seeded Lakebase tables (2), the app on Lakebase (3), the lakehouse loop with a pipeline and synced tables (4), live analytics with a Real-Time warehouse (5) and simulated traffic (6), with step 1 highlighted](./images/workshop_step1.png)
+# MAGIC
 # MAGIC 1. **Unity Catalog schemas** in your `CATALOG`:
 # MAGIC    * `CDF_SCHEMA`: where Lakehouse Sync writes the app's change feed in step 4 (only with `USE_CDF_PIPELINES = True`). It must exist before you start the sync.
 # MAGIC    * `GOLD_SCHEMA`: where the pipeline writes its tables, and where the synced tables back to Lakebase live.
@@ -95,6 +97,8 @@ show_link("App (manage)", f"{WORKSPACE_HOST}/apps/{APP_NAME}")
 # MAGIC The platform installs the Node dependencies, runs `pnpm run build` (server bundle + React client) and starts
 # MAGIC `pnpm run start`. With `USE_LAKEBASE=false`, `app/server/db.ts` starts PGlite in-process and loads the seed data.
 # MAGIC `ANALYTICS_SCHEMA` is where the app will look for the synced tables in step 4. Until they exist, it hides those features.
+# MAGIC
+# MAGIC ![Step 1: your browser talks to the DataCart app; inside the app process the React client, the Node server and PGlite, an in-memory Postgres loaded from schema.sql and seed.sql. The service principal has nothing attached, and a restart erases the data](./images/step1_pglite.png)
 
 # COMMAND ----------
 

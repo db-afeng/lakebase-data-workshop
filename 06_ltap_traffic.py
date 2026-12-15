@@ -10,6 +10,8 @@
 # MAGIC tables the storefront uses, while the **DataCart Command Centre** (step 5) reads them live through the Real-Time
 # MAGIC warehouse.
 # MAGIC
+# MAGIC ![The workshop map: Lakebase project (0), the app on PGlite (1), seeded Lakebase tables (2), the app on Lakebase (3), the lakehouse loop with a pipeline and synced tables (4), live analytics with a Real-Time warehouse (5) and simulated traffic (6), with step 6 highlighted](./images/workshop_step6.png)
+# MAGIC
 # MAGIC First it gets the store ready, every run:
 # MAGIC * **Stocks the shelves** for `TRAFFIC_ORDERS_PER_SECOND`: enough that normal traffic never runs out, while a flash
 # MAGIC   sale can.

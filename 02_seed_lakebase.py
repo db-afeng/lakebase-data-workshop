@@ -10,6 +10,8 @@
 # MAGIC Lakebase project and load the **same seed data**, from the very files the app uses: `app/db/schema.sql` and
 # MAGIC `app/db/seed.sql`. In step 3 the app switches over.
 # MAGIC
+# MAGIC ![The workshop map: Lakebase project (0), the app on PGlite (1), seeded Lakebase tables (2), the app on Lakebase (3), the lakehouse loop with a pipeline and synced tables (4), live analytics with a Real-Time warehouse (5) and simulated traffic (6), with step 2 highlighted](./images/workshop_step2.png)
+# MAGIC
 # MAGIC | Table (Postgres schema `ecommerce`) | What goes in |
 # MAGIC |---|---|
 # MAGIC | `products`, `inventory` | 30 products in 6 categories, with stock levels (a few running low, one sold out) |
